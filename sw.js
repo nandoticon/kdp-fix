@@ -33,7 +33,15 @@ const LOCAL_ASSETS = [
     'icons/apple-touch-icon.png',
     'vendor/zip.min.js',
     'vendor/FileSaver.min.js',
-    'vendor/lucide.min.js'
+    'vendor/lucide.min.js',
+    'vendor/fonts/inter.css',
+    'vendor/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2',
+    'vendor/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2',
+    'vendor/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7SUc.woff2',
+    'vendor/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7SUc.woff2',
+    'vendor/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7SUc.woff2',
+    'vendor/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7SUc.woff2',
+    'vendor/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7SUc.woff2'
 ].map(path => new URL(path, APP_BASE).href);
 
 self.addEventListener('install', event => {
