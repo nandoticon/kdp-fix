@@ -14,6 +14,7 @@ RUN mkdir -p /app/site
 COPY index.html styles.css script.js manifest.json sw.js /app/site/
 COPY js /app/site/js
 COPY styles /app/site/styles
+COPY vendor /app/site/vendor
 COPY partials /app/site/partials
 COPY icons /app/site/icons
 

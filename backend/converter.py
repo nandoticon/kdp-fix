@@ -100,7 +100,7 @@ def convert_book(source, target, output):
             [executable, str(source), str(output)],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
             env=environment,
             timeout=CONVERSION_TIMEOUT_SECONDS,
             check=False,
@@ -110,6 +110,13 @@ def convert_book(source, target, output):
     except OSError as error:
         raise ConversionError("The conversion engine could not be started.", 503) from error
     if result.returncode != 0 or not output.is_file():
+        raw_stderr = result.stderr
+        if isinstance(raw_stderr, (bytes, bytearray)):
+            detail = raw_stderr.decode("utf-8", "replace").strip()
+        else:
+            detail = ''
+        if detail:
+            print(f"ebook-convert failed (exit {result.returncode}): {detail[:500]}", flush=True)
         raise ConversionError(
             "Conversion failed. The book may be DRM-protected, damaged, or unsupported."
         )

@@ -16,6 +16,7 @@ export default {
         no_error: 'No errors detected.',
         sys_error: 'Internal system error.',
         processing: 'Processing...',
+        processing_progress: 'Processing {n} of {total}...',
         download: 'Download',
         download_all: 'Download all as ZIP',
         clear_results: 'Clear results',
@@ -60,6 +61,10 @@ export default {
         meta_author: 'Author',
         meta_series: 'Series',
         meta_language: 'Language',
+        meta_description: 'Description',
+        meta_publisher: 'Publisher',
+        meta_rights: 'Rights',
+        meta_date: 'Publication date',
         // Changelog
         changelog_title: 'Version History',
         v22_header: 'v2.2 · October 14, 2026',
@@ -130,6 +135,7 @@ export default {
         err_metadata: 'Metadata update failed',
         err_cover: 'Cover update failed',
         err_no_preview: 'No readable chapter was found in this EPUB.',
+        chapter_label: 'Chapter {n} of {total}',
         change_cover: 'Change cover image',
         cover_image: 'EPUB cover'
 };

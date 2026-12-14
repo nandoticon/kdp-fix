@@ -1,3 +1,7 @@
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+
 const fragments = [
   ['app-header', '../partials/header.html'],
   ['app-workspace', '../partials/workspace.html'],

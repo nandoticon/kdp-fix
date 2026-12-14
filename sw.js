@@ -30,22 +30,16 @@ const LOCAL_ASSETS = [
     'icons/icon-192.png',
     'icons/icon-512.png',
     'icons/icon-maskable-512.png',
-    'icons/apple-touch-icon.png'
+    'icons/apple-touch-icon.png',
+    'vendor/zip.min.js',
+    'vendor/FileSaver.min.js',
+    'vendor/lucide.min.js'
 ].map(path => new URL(path, APP_BASE).href);
-const EXTERNAL_ASSETS = [
-    'https://unpkg.com/@zip.js/zip.js@2.6.12/dist/zip.min.js',
-    'https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js',
-    'https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js'
-];
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
         await cache.addAll(LOCAL_ASSETS);
-        await Promise.allSettled(EXTERNAL_ASSETS.map(async url => {
-            const response = await fetch(url, { mode: 'cors' });
-            if (response.ok && response.type !== 'opaque') await cache.put(url, response);
-        }));
         await self.skipWaiting();
     })());
 });

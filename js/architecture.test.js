@@ -152,7 +152,7 @@ test('reader preview shows the modal before loading the frame and keeps a light 
 
     // The frame must load after the modal becomes visible, or some browsers
     // never paint the chapter text.
-    assert.match(app, /setModalState\('modal-reader',\s*true\)[\s\S]*?frame\.srcdoc\s*=\s*previewDocument/);
+    assert.match(app, /setModalState\('modal-reader',\s*true\);\s*\n\s*renderReaderChapter\(\);/);
     // The reader panel must not run the transform entrance animation.
     assert.match(formStyles, /\.modal-reader\s*\{\s*animation:\s*none/);
     assert.match(formStyles, /#reader-frame\s*\{[^}]*color-scheme:\s*light/s);

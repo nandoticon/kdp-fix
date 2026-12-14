@@ -1,6 +1,7 @@
     <!-- MODALS -->
     <div id="modal-metadata" class="modal" role="dialog" aria-modal="true" aria-hidden="true"
-        aria-labelledby="metadata-dialog-title">
+        aria-labelledby="metadata-dialog-title" aria-describedby="metadata-dialog-desc">
+        <span id="metadata-dialog-desc" class="sr-only">Edit the book metadata, then save or cancel.</span>
         <div class="modal-content">
             <h2 id="metadata-dialog-title" data-i18n="edit_meta">Edit Metadata</h2>
             <div class="form-group">
@@ -19,6 +20,22 @@
                 <label data-i18n="meta_language">Language</label>
                 <input id="edit-language" type="text">
             </div>
+            <div class="form-group">
+                <label data-i18n="meta_description">Description</label>
+                <textarea id="edit-description" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label data-i18n="meta_publisher">Publisher</label>
+                <input id="edit-publisher" type="text">
+            </div>
+            <div class="form-group">
+                <label data-i18n="meta_rights">Rights</label>
+                <input id="edit-rights" type="text">
+            </div>
+            <div class="form-group">
+                <label data-i18n="meta_date">Publication date</label>
+                <input id="edit-date" type="text">
+            </div>
             <div class="modal-actions">
                 <button id="metadata-save" class="dl-btn"><i data-lucide="save" aria-hidden="true"></i><span data-i18n="save">Save</span></button>
                 <button id="metadata-cancel" class="dl-btn btn-secondary"><i data-lucide="x" aria-hidden="true"></i><span data-i18n="cancel">Cancel</span></button>
@@ -27,9 +44,15 @@
     </div>
 
     <div id="modal-reader" class="modal" role="dialog" aria-modal="true" aria-hidden="true"
-        aria-label="EPUB preview">
+        aria-label="EPUB preview" aria-describedby="reader-dialog-desc">
+        <span id="reader-dialog-desc" class="sr-only">Preview the first chapter of the book.</span>
         <div class="modal-content modal-reader">
             <button id="reader-close" class="modal-close" aria-label="Close preview"><i data-lucide="x" aria-hidden="true"></i></button>
+            <div class="reader-toolbar">
+                <button id="reader-prev" class="dl-btn btn-secondary" type="button" aria-label="Previous chapter"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+                <span id="reader-chapter-label" class="reader-chapter-label">Chapter 1</span>
+                <button id="reader-next" class="dl-btn btn-secondary" type="button" aria-label="Next chapter"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+            </div>
             <iframe id="reader-frame" title="EPUB preview" sandbox="" referrerpolicy="no-referrer"></iframe>
         </div>
     </div>

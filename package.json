@@ -4,7 +4,8 @@
   "description": "Amazon Send-to-Kindle service has accepted EPUB, however, for historical reason\r it still assumes ISO-8859-1 encoding if no encoding is specified. This creates weird formatting errors for special characters.",
   "main": "script.js",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "stamp-cache": "node scripts/stamp-sw.js"
   },
   "repository": {
     "type": "git",
@@ -17,5 +18,8 @@
   "bugs": {
     "url": "https://github.com/nandoticon/kdp-fix/issues"
   },
-  "homepage": "https://github.com/nandoticon/kdp-fix#readme"
+  "homepage": "https://github.com/nandoticon/kdp-fix#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
 }

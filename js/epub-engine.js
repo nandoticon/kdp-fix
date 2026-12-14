@@ -31,7 +31,7 @@ function getTextByLocalName(root, localName) {
 export class EPUBBook {
     constructor() {
         this.optimizations = [];
-        this.metadata = { title: '', author: '', language: '', series: '' };
+        this.metadata = { title: '', author: '', language: '', series: '', description: '', publisher: '', rights: '', date: '' };
         this.opfPath = '';
         this.coverUrl = null;
         this.coverPath = '';
@@ -53,8 +53,8 @@ export class EPUBBook {
 
             let totalUncompressedBytes = 0;
             for (const entry of entries) {
-                const filename = entry.filename;
-                if (entry.directory) continue;
+                const filename = normalizeEpubPath(entry.filename);
+                if (entry.directory || !filename) continue;
                 const uncompressedSize = Number(entry.uncompressedSize);
                 if (Number.isFinite(uncompressedSize) && uncompressedSize > 0) {
                     totalUncompressedBytes += uncompressedSize;
@@ -97,6 +97,10 @@ export class EPUBBook {
         this.metadata.title = getTextByLocalName(opf, 'title');
         this.metadata.author = getTextByLocalName(opf, 'creator');
         this.metadata.language = getTextByLocalName(opf, 'language');
+        this.metadata.description = getTextByLocalName(opf, 'description');
+        this.metadata.publisher = getTextByLocalName(opf, 'publisher');
+        this.metadata.rights = getTextByLocalName(opf, 'rights');
+        this.metadata.date = getTextByLocalName(opf, 'date');
 
         const metaSeries = elementsByLocalName(opf, 'meta').find(meta => meta.getAttribute('name') === 'calibre:series');
         if (metaSeries) this.metadata.series = metaSeries.getAttribute('content') || '';
@@ -174,6 +178,10 @@ export class EPUBBook {
         if (Object.hasOwn(newMeta, 'title')) setTag('dc:title', newMeta.title);
         if (Object.hasOwn(newMeta, 'author')) setTag('dc:creator', newMeta.author);
         if (Object.hasOwn(newMeta, 'language')) setTag('dc:language', newMeta.language);
+        if (Object.hasOwn(newMeta, 'description')) setTag('dc:description', newMeta.description);
+        if (Object.hasOwn(newMeta, 'publisher')) setTag('dc:publisher', newMeta.publisher);
+        if (Object.hasOwn(newMeta, 'rights')) setTag('dc:rights', newMeta.rights);
+        if (Object.hasOwn(newMeta, 'date')) setTag('dc:date', newMeta.date);
         if (Object.hasOwn(newMeta, 'series')) {
             let series = elementsByLocalName(metadata, 'meta')
                 .find(meta => meta.getAttribute('name') === 'calibre:series');
@@ -529,6 +537,25 @@ export class EPUBBook {
         }
         if (count) this.addOptimization('opt_fonts_skipped', 'skipped', count);
         else this.addOptimization('opt_fonts_verified', 'verified');
+    }
+
+    getSpineFiles() {
+        if (!this.opfPath || !(this.opfPath in this.files)) return [];
+        const opf = new DOMParser().parseFromString(this.files[this.opfPath], 'text/xml');
+        if (firstByLocalName(opf, 'parsererror')) return [];
+        const manifest = new Map();
+        for (const item of elementsByLocalName(opf, 'item')) {
+            manifest.set(item.getAttribute('id'), resolveEpubPath(this.opfPath, item.getAttribute('href') || ''));
+        }
+        const spine = elementsByLocalName(opf, 'spine')[0];
+        if (!spine) return [];
+        const paths = [];
+        for (const itemref of elementsByLocalName(spine, 'itemref')) {
+            if (itemref.getAttribute('linear') === 'no') continue;
+            const path = manifest.get(itemref.getAttribute('idref'));
+            if (path && (this.files[path] !== undefined) && /\.(?:html?|xhtml)$/i.test(path) && !paths.includes(path)) paths.push(path);
+        }
+        return paths;
     }
 
     getFirstSpineFile() {
