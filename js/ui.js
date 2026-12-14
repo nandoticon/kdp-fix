@@ -1,20 +1,46 @@
 export function setStatus(element, message, state = 'info') {
   element.style.display = 'block';
-  element.textContent = message;
   element.dataset.state = state;
-  element.style.background = state === 'success'
-    ? 'rgba(52, 199, 89, 0.1)'
-    : state === 'error' ? 'rgba(255, 59, 48, 0.1)'
-      : state === 'warning' ? 'rgba(255, 159, 10, 0.12)' : 'rgba(0, 122, 255, 0.1)';
-  element.style.color = state === 'success' ? '#34C759'
-    : state === 'error' ? '#FF3B30' : state === 'warning' ? '#FF9F0A' : 'var(--apple-blue)';
+  if (state === 'processing') {
+    const spinner = document.createElement('span');
+    spinner.className = 'status-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    element.replaceChildren(spinner, document.createTextNode(message));
+  } else {
+    element.textContent = message;
+  }
 }
 
-export function setModalState(modalId, open) {
+const modalOpener = new Map();
+
+export function setModalState(modalId, open, opener) {
   const modal = document.getElementById(modalId);
   if (!modal) throw new Error(`Missing modal: #${modalId}`);
   modal.classList.toggle('active', open);
   modal.setAttribute('aria-hidden', String(!open));
+  document.body.style.overflow = open ? 'hidden' : '';
+  if (open) {
+    modalOpener.set(modalId, opener || document.activeElement);
+    const focusable = modal.querySelector('input, button, [tabindex]');
+    if (focusable) focusable.focus({ preventScroll: true });
+  } else {
+    const previous = modalOpener.get(modalId);
+    modalOpener.delete(modalId);
+    if (previous instanceof HTMLElement && !modal.contains(previous)) previous.focus({ preventScroll: true });
+  }
+}
+
+export function trapModalTab(modalId, event) {
+  if (event.key !== 'Tab') return;
+  const modal = document.getElementById(modalId);
+  if (!modal || !modal.classList.contains('active')) return;
+  const items = [...modal.querySelectorAll('input, button, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+    .filter(el => !el.disabled && el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 }
 
 export function refreshIcons() {
@@ -128,16 +154,13 @@ export function buildOutputCard({ epub, filename, t, onCoverChange, onEdit, onPr
 
 export function buildErrorCard(name, message, t) {
   const card = document.createElement('div');
-  card.className = 'result-card';
-  card.style.borderColor = '#FF3B30';
+  card.className = 'result-card is-error';
   const heading = document.createElement('h3');
-  heading.style.color = '#FF3B30';
   const icon = document.createElement('i');
   icon.setAttribute('data-lucide', 'circle-alert');
   icon.setAttribute('aria-hidden', 'true');
   heading.append(icon, document.createTextNode(` ${name}`));
   const detail = document.createElement('p');
-  detail.style.color = 'var(--text-secondary)';
   detail.textContent = `${t('err_processing')}: ${message || t('err_unknown')}`;
   card.append(heading, detail);
   return card;
@@ -170,16 +193,13 @@ export function buildConvertedFileCard({ filename, downloadUrl, t }) {
 
 export function buildConversionErrorCard(filename, message) {
   const card = document.createElement('div');
-  card.className = 'result-card';
-  card.style.borderColor = '#FF3B30';
+  card.className = 'result-card is-error';
   const heading = document.createElement('h3');
-  heading.style.color = '#FF3B30';
   const icon = document.createElement('i');
   icon.setAttribute('data-lucide', 'circle-alert');
   icon.setAttribute('aria-hidden', 'true');
   heading.append(icon, document.createTextNode(` ${filename}`));
   const detail = document.createElement('p');
-  detail.style.color = 'var(--text-secondary)';
   detail.textContent = message;
   card.append(heading, detail);
   return card;

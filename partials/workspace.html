@@ -51,21 +51,19 @@
             </div>
 
             <!-- BULK METADATA -->
-            <div id="bulk-edit-container" class="apple-card" style="display:none; margin-bottom: 2rem;">
-                <h2 data-i18n="bulk" style="margin-bottom: 1rem; font-size: 1.2rem;">Bulk Metadata Edit</h2>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div id="bulk-edit-container" class="bulk-edit" style="display:none;">
+                <h2 data-i18n="bulk">Bulk Metadata Edit</h2>
+                <div class="bulk-edit-grid">
                     <div class="form-group">
-                        <label data-i18n="meta_author" style="font-size: 0.8rem; opacity: 0.7;">Author</label>
-                        <input id="bulk-author" type="text"
-                            style="width: 100%; padding: 0.8rem; border-radius: 12px; border: 1px solid var(--apple-card-border); background: var(--apple-card-bg); color: var(--text-primary);">
+                        <label data-i18n="meta_author">Author</label>
+                        <input id="bulk-author" type="text">
                     </div>
                     <div class="form-group">
-                        <label data-i18n="meta_series" style="font-size: 0.8rem; opacity: 0.7;">Series</label>
-                        <input id="bulk-series" type="text"
-                            style="width: 100%; padding: 0.8rem; border-radius: 12px; border: 1px solid var(--apple-card-border); background: var(--apple-card-bg); color: var(--text-primary);">
+                        <label data-i18n="meta_series">Series</label>
+                        <input id="bulk-series" type="text">
                     </div>
                 </div>
-                <button id="apply-bulk-metadata" class="dl-btn btn-secondary" style="margin-top: 1rem; width: 100%;"
+                <button id="apply-bulk-metadata" class="dl-btn btn-secondary bulk-edit-apply"
                     data-i18n="apply_bulk">Apply to All</button>
             </div>
         </section>

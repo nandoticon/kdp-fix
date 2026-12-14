@@ -5,8 +5,15 @@
     text-align: center;
     font-weight: 500;
     margin: 1.5rem 0;
-    animation: fadeIn 0.3s ease;
+    animation: fadeIn 0.3s var(--ease-out) both;
 }
+
+#main_status[data-state='success'] { background: rgba(52,199,89,0.1); color: #34C759; }
+#main_status[data-state='error'] { background: rgba(255,59,48,0.1); color: #FF3B30; }
+#main_status[data-state='warning'] { background: rgba(255,159,10,0.12); color: #FF9F0A; }
+#main_status[data-state='info'], #main_status[data-state='processing'] { background: rgba(0,122,255,0.1); color: var(--apple-blue); }
+
+#main_status .status-spinner { display: inline-block; width: 14px; height: 14px; margin-right: 0.5rem; vertical-align: -2px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); border-top-color: currentColor; animation: btnSpin 0.7s linear infinite; }
 
 #main_status:empty {
     display: none;
@@ -60,11 +67,13 @@
     display: flex;
     flex-direction: column;
     gap: 1.2rem;
-    animation: fadeIn 0.5s var(--spring-bounce);
+    animation: cardIn 0.5s var(--spring-bounce) both;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
     position: relative;
     z-index: 1;
 }
+
+@keyframes cardIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 
 .result-header h3 {
     margin: 0;
@@ -256,14 +265,19 @@
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
-    transition: all 0.3s var(--spring-bounce);
+    transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background-color 0.2s var(--ease-out), opacity 0.2s var(--ease-out);
     box-shadow: 0 10px 25px rgba(var(--apple-blue-rgb), 0.3);
+    min-height: 44px;
 }
 
-.dl-btn:hover {
-    transform: translateY(-2px) scale(1.02);
-    box-shadow: 0 15px 35px rgba(var(--apple-blue-rgb), 0.4);
-}
+.dl-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(var(--apple-blue-rgb), 0.4); }
+.dl-btn:active:not(:disabled) { transform: translateY(0) scale(0.98); box-shadow: 0 6px 16px rgba(var(--apple-blue-rgb), 0.35); }
+.dl-btn:disabled { opacity: 0.55; cursor: wait; }
+
+/* Processing spinner */
+.dl-btn.is-processing { pointer-events: none; }
+.dl-btn.is-processing::after { content: ''; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); border-top-color: currentColor; animation: btnSpin 0.7s linear infinite; flex: 0 0 auto; }
+@keyframes btnSpin { to { transform: rotate(360deg); } }
 
 .dl-btn svg {
     width: 18px;
@@ -314,3 +328,11 @@
     margin: 1.5rem 0;
     display: none;
 }
+
+/* Error cards (JS sets only the class; colors live here) */
+.result-card.is-error { border-color: #FF3B30; }
+.result-card.is-error h3 { color: #FF3B30; }
+.result-card.is-error p { color: var(--text-secondary); }
+
+/* Modal focus target */
+.modal-dialog-title:focus { outline: none; }

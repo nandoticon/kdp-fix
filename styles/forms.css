@@ -12,6 +12,11 @@
     backdrop-filter: blur(12px);
 }
 
+.modal.active { animation: modalFade 0.25s var(--ease-out) both; }
+.modal-content { animation: modalIn 0.35s var(--spring-bounce) both; }
+@keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
 .modal.active {
     display: flex;
 }
@@ -98,6 +103,7 @@ input[type="text"] {
     background: var(--workspace-surface);
     border: 1px solid var(--apple-card-border);
     border-radius: 14px;
+    animation: fadeIn 0.4s var(--ease-out) both;
 }
 
 .conversion-mode-row {
@@ -264,6 +270,7 @@ input[type="text"]:focus {
     border: 1px solid var(--apple-card-border);
     border-radius: 12px;
     font-size: 0.9rem;
+    animation: fadeIn 0.4s var(--ease-out) both;
 }
 
 .conversion-status[hidden] {
@@ -277,39 +284,31 @@ input[type="text"]:focus {
     color: var(--apple-gray);
 }
 
-@media (min-width: 1800px) {
-    .upload-section {
-        margin: 0;
-    }
-}
 
 .drop-zone {
     background: var(--workspace-surface);
     border: 2px dashed var(--apple-card-border);
     border-radius: 16px;
     padding: 3rem 2rem;
-    /* Balanced size */
     text-align: center;
-    transition: all 0.3s var(--spring-bounce);
+    transition: transform 0.25s var(--ease-out), border-color 0.25s var(--ease-out), background-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
     cursor: pointer;
     position: relative;
     overflow: hidden;
     margin-bottom: 1.5rem;
+    animation: fadeIn 0.4s var(--ease-out) both;
 }
 
-@media (min-width: 1400px) {
-    .drop-zone {
-        padding: 3.5rem 3rem;
-        /* Slightly larger on big screens but not excessive */
-    }
-}
-
-.drop-zone:hover,
+.drop-zone:hover { border-color: var(--apple-blue); }
 .drop-zone.drag-over {
     border-color: var(--apple-blue);
-    background: rgba(var(--apple-blue-rgb), 0.1);
-    transform: scale(1.02);
+    background: rgba(var(--apple-blue-rgb), 0.08);
+    transform: scale(1.01);
+    box-shadow: 0 0 0 6px rgba(var(--apple-blue-rgb), 0.12);
 }
+.drop-zone.drag-over .upload-icon { animation: dropBob 0.6s var(--ease-out) infinite alternate; }
+@keyframes dropBob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+.drop-zone:focus-visible { outline-color: var(--apple-blue); }
 
 .drop-zone[aria-disabled="true"] {
     cursor: wait;
@@ -340,36 +339,6 @@ input[type="text"]:focus {
     font-size: 0.9rem;
 }
 
-@media (min-width: 1800px) {
-    .conversion-controls {
-        padding: clamp(1.25rem, 1.5vw, 2rem);
-        border-radius: 16px;
-    }
-
-    .drop-zone {
-        display: flex;
-        min-height: clamp(320px, 18vw, 480px);
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: clamp(2rem, 3vw, 4rem);
-        border-radius: 18px;
-    }
-
-    .drop-zone .upload-icon {
-        width: clamp(64px, 5vw, 96px);
-        height: clamp(64px, 5vw, 96px);
-        margin-bottom: 1.5rem;
-    }
-
-    .drop-zone p {
-        font-size: clamp(1.15rem, 1.4vw, 1.6rem);
-    }
-
-    .drop-zone span {
-        font-size: clamp(0.95rem, 1vw, 1.1rem);
-    }
-}
 
 /* iPhone 15 Touch Targets & Safe Areas */
 @media (max-width: 768px) {

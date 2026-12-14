@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     /* Apple Semantic Colors */
     --apple-bg: #000000;
     --apple-glass: rgba(28, 28, 30, 0.7);
@@ -50,6 +51,19 @@ body {
     color: var(--text-primary);
     min-height: 100vh;
     overflow-x: hidden;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+::selection {
+    background: rgba(var(--apple-blue-rgb), 0.35);
+}
+
+:focus-visible {
+    outline: 2px solid var(--apple-blue);
+    outline-offset: 2px;
 }
 
 body {

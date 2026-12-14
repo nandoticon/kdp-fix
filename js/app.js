@@ -1,6 +1,6 @@
 import { EPUBBook } from './epub-engine.js';
 import { I18N } from './constants.js';
-import { buildConversionErrorCard, buildConvertedFileCard, buildErrorCard as renderErrorCard, buildOutputCard, refreshIcons, setModalState, setStatus as updateStatus } from './ui.js';
+import { buildConversionErrorCard, buildConvertedFileCard, buildErrorCard as renderErrorCard, buildOutputCard, refreshIcons, setModalState, setStatus as updateStatus, trapModalTab } from './ui.js';
 import { makePreviewDocument } from './preview.js';
 import { isConverterAvailable, showConverterAvailability } from './converter-availability.js';
 
@@ -93,7 +93,7 @@ async function handleFiles(files) {
   });
   convertedFiles.forEach(url => URL.revokeObjectURL(url));
   convertedFiles = [];
-  setStatus(t('processing'));
+  setStatus(t('processing'), 'processing');
   outputDiv.replaceChildren();
   resultsToolbar.style.display = 'none';
   btnDlAll.style.display = 'none';
@@ -272,7 +272,7 @@ async function handleConversionFiles(files) {
     btnDlAll.style.display = 'none';
     btnClearResults.style.display = 'none';
     bulkEditContainer.style.display = 'none';
-    setStatus(t('processing'));
+    setStatus(t('processing'), 'processing');
 
     for (let index = 0; index < fileArray.length; index++) {
       const file = fileArray[index];
@@ -466,6 +466,7 @@ btnDlAll.addEventListener('click', async () => {
   const oldText = label.textContent;
   label.textContent = t('preparing_zip');
   btnDlAll.disabled = true;
+  btnDlAll.classList?.add('is-processing');
   btnClearResults.disabled = true;
   fileInput.disabled = true;
   dropZone.setAttribute('aria-disabled', 'true');
@@ -492,6 +493,7 @@ btnDlAll.addEventListener('click', async () => {
   } finally {
     label.textContent = oldText;
     btnDlAll.disabled = false;
+    btnDlAll.classList?.remove('is-processing');
     btnClearResults.disabled = false;
     fileInput.disabled = false;
     dropZone.removeAttribute('aria-disabled');
@@ -525,6 +527,8 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', event => {
+  const activeModal = document.querySelector('.modal.active');
+  if (activeModal) trapModalTab(activeModal.id, event);
   if (event.key === 'Escape') {
     closeMetadataModal();
     closeReaderModal();

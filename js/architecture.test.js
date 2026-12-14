@@ -97,16 +97,42 @@ test('converter settings use the app glass-card form system and responsive discl
     assert.match(formStyles, /\.conversion-select:focus-visible/);
     assert.match(formStyles, /@media \(max-width:\s*520px\)/);
     assert.match(formStyles, /\.drop-zone\[aria-disabled="true"\]/);
-    assert.match(layoutStyles, /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-    assert.match(layoutStyles, /"upload"\s+"results"\s+"features"/);
-    assert.match(layoutStyles, /header \.description\s*\{[^}]*margin:\s*0/s);
+    assert.match(layoutStyles, /\.container\s*\{[^}]*max-width:\s*1100px/s);
+    assert.match(layoutStyles, /header\s*\{[^}]*animation:/s);
+    assert.doesNotMatch(layoutStyles, /grid-template-areas/);
     assert.doesNotMatch(layoutStyles, /\.upload-section\s*\{[^}]*position:\s*sticky/s);
     assert.match(resultStyles, /#main_status:empty\s*\{\s*display:\s*none/s);
     assert.match(formStyles, /\.drop-zone\s*\{[^}]*background:\s*var\(--workspace-surface\)/s);
-    assert.match(formStyles, /@media \(min-width:\s*1800px\)[\s\S]*?\.drop-zone\s*\{[^}]*min-height:\s*clamp\(320px,\s*18vw,\s*480px\)/);
+    assert.doesNotMatch(formStyles, /@media \(min-width:\s*1800px\)/);
     assert.match(formStyles, /@media \(max-width:\s*768px\)[\s\S]*?\.drop-zone\s*\{[^}]*min-height:\s*220px/);
     assert.match(app, /conversion_unsupported_files/);
     assert.match(app, /finally\s*\{[\s\S]*?fileInput\.disabled = false/);
+});
+
+test('inline layout styles moved to CSS classes and modals are accessible', async () => {
+    const workspace = await readFile(new URL('../partials/workspace.html', import.meta.url), 'utf8');
+    const overview = await readFile(new URL('../partials/overview.html', import.meta.url), 'utf8');
+    const layoutStyles = await readFile(new URL('../styles/layout.css', import.meta.url), 'utf8');
+    const formStyles = await readFile(new URL('../styles/forms.css', import.meta.url), 'utf8');
+    const resultStyles = await readFile(new URL('../styles/results.css', import.meta.url), 'utf8');
+    const ui = await readFile(new URL('./ui.js', import.meta.url), 'utf8');
+    const app = await readFile(new URL('./app.js', import.meta.url), 'utf8');
+
+    assert.match(workspace, /class="bulk-edit"/);
+    assert.match(workspace, /class="bulk-edit-grid"/);
+    assert.match(overview, /class="changelog-section"/);
+    assert.match(overview, /class="changelog-grid"/);
+    assert.match(overview, /class="changelog-list"/);
+    assert.doesNotMatch(overview, /style="(margin-top|font-size|color|display|grid-template-columns|list-style)/);
+    assert.match(layoutStyles, /\.bulk-edit\s*\{/s);
+    assert.match(layoutStyles, /\.changelog-section\s*\{/s);
+    assert.match(formStyles, /@keyframes modalIn/);
+    assert.match(resultStyles, /@keyframes cardIn/);
+    assert.match(resultStyles, /\.dl-btn\.is-processing/);
+    assert.match(resultStyles, /#main_status\[data-state='processing'\]/);
+    assert.match(ui, /trapModalTab/);
+    assert.match(ui, /focus\(\{ preventScroll: true \}\)/);
+    assert.match(app, /trapModalTab/);
 });
 
 test('small-screen buttons keep usable touch targets without squeezing the header title', async () => {
