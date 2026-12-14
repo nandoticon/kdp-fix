@@ -386,8 +386,11 @@ function openReader(idx) {
     return;
   }
   const frame = document.getElementById('reader-frame');
-  frame.srcdoc = makePreviewDocument(epub, chapterPath);
+  const previewDocument = makePreviewDocument(epub, chapterPath);
+  // Show the modal first, then set the frame content. Some browsers do not
+  // paint a srcdoc frame that loads while its modal is hidden or animated.
   setModalState('modal-reader', true);
+  frame.srcdoc = previewDocument;
 }
 
 function closeReaderModal() {

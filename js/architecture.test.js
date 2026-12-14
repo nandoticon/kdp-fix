@@ -143,3 +143,21 @@ test('small-screen buttons keep usable touch targets without squeezing the heade
     assert.match(formStyles, /\.header-buttons \.dl-btn\s*\{[^}]*width:\s*auto[^}]*min-height:\s*44px[^}]*white-space:\s*nowrap/s);
     assert.match(layoutStyles, /\.header-buttons button\s*\{[^}]*min-height:\s*44px[^}]*white-space:\s*nowrap/s);
 });
+
+test('reader preview shows the modal before loading the frame and keeps a light page', async () => {
+    const app = await readFile(new URL('./app.js', import.meta.url), 'utf8');
+    const preview = await readFile(new URL('./preview.js', import.meta.url), 'utf8');
+    const formStyles = await readFile(new URL('../styles/forms.css', import.meta.url), 'utf8');
+    const modals = await readFile(new URL('../partials/modals.html', import.meta.url), 'utf8');
+
+    // The frame must load after the modal becomes visible, or some browsers
+    // never paint the chapter text.
+    assert.match(app, /setModalState\('modal-reader',\s*true\)[\s\S]*?frame\.srcdoc\s*=\s*previewDocument/);
+    // The reader panel must not run the transform entrance animation.
+    assert.match(formStyles, /\.modal-reader\s*\{\s*animation:\s*none/);
+    assert.match(formStyles, /#reader-frame\s*\{[^}]*color-scheme:\s*light/s);
+    // The preview document forces dark text on a white page.
+    assert.match(preview, /body\{background:#fff;color:#1d1d1f/);
+    // Scripts stay blocked in the preview frame.
+    assert.match(modals, /id="reader-frame"[^>]*sandbox=""/);
+});

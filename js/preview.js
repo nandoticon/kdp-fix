@@ -66,6 +66,12 @@ export function makePreviewDocument(epub, chapterPath) {
     link.replaceWith(style);
   });
 
+  // Chapters often rely on the reading app for a light page. Force a light
+  // background with dark text so white text never lands on the white frame.
+  const baseStyle = document.createElement('style');
+  baseStyle.textContent = 'html{background:#fff;color-scheme:light}body{background:#fff;color:#1d1d1f;margin:2rem;line-height:1.6}img{max-width:100%}';
+  document.head.append(baseStyle);
+
   document.querySelectorAll('*').forEach(element => {
     for (const attribute of [...element.attributes]) {
       const name = attribute.name.toLowerCase();
