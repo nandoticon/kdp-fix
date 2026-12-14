@@ -9,7 +9,7 @@ export default defineConfig({
     headless: true,
   },
   webServer: {
-    command: 'python -m http.server 8000 --bind 127.0.0.1',
+    command: 'node scripts/serve.cjs',
     url: 'http://127.0.0.1:8000',
     reuseExistingServer: true,
     timeout: 30000,
