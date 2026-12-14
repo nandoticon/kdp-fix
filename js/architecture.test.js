@@ -108,3 +108,12 @@ test('converter settings use the app glass-card form system and responsive discl
     assert.match(app, /conversion_unsupported_files/);
     assert.match(app, /finally\s*\{[\s\S]*?fileInput\.disabled = false/);
 });
+
+test('small-screen buttons keep usable touch targets without squeezing the header title', async () => {
+    const formStyles = await readFile(new URL('../styles/forms.css', import.meta.url), 'utf8');
+    const layoutStyles = await readFile(new URL('../styles/layout.css', import.meta.url), 'utf8');
+
+    assert.match(formStyles, /@media \(max-width:\s*768px\)[\s\S]*?\.header-content\s*\{[^}]*flex-direction:\s*column/s);
+    assert.match(formStyles, /\.header-buttons \.dl-btn\s*\{[^}]*width:\s*auto[^}]*min-height:\s*44px[^}]*white-space:\s*nowrap/s);
+    assert.match(layoutStyles, /\.header-buttons button\s*\{[^}]*min-height:\s*44px[^}]*white-space:\s*nowrap/s);
+});

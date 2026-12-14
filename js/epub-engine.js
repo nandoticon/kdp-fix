@@ -7,7 +7,7 @@ import {
     normalizeTextEncoding,
     simplifyLanguage,
     sniffImageMimeType,
-    perfomCompression
+    performCompression
 } from './utils.js';
 
 const DC_NAMESPACE = 'http://purl.org/dc/elements/1.1/';
@@ -503,7 +503,7 @@ export class EPUBBook {
                 try {
                     const type = f.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
                     const original = this.binary_files[f];
-                    const compressed = await perfomCompression(new Blob([original], { type }));
+                    const compressed = await performCompression(new Blob([original], { type }));
                     if (compressed.length < original.length) {
                         this.binary_files[f] = compressed;
                         count++;

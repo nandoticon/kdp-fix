@@ -33,6 +33,7 @@ export default {
         conversion_unavailable_action: 'A conversão está indisponível. O reparo de EPUB continua disponível offline.',
         conversion_file_too_large: 'Os arquivos devem ter até 4 MiB para conversão online.',
         conversion_invalid_file: 'Escolha arquivos EPUB, MOBI ou AZW3 para converter.',
+        conversion_unsupported_files: 'Alguns arquivos selecionados não são EPUB, MOBI ou AZW3. Nenhum arquivo foi convertido.',
         conversion_failed: 'Falha na conversão.',
         conversion_batch_too_large: 'Converta até cinco livros por lote.',
         conversion_same_format: 'Escolha um formato de saída diferente do formato de origem.',

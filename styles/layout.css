@@ -98,6 +98,8 @@ header {
 .header-buttons button {
     padding: 0.5rem 1rem !important;
     min-width: auto !important;
+    min-height: 44px;
+    white-space: nowrap;
 }
 
 .header-buttons svg {

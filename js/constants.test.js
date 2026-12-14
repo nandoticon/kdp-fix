@@ -24,3 +24,21 @@ test('every EPUB processing status has a translation in each supported language'
         }
     }
 });
+
+test('every message key used in app code has a translation in each supported language', async () => {
+    const sources = ['app.js', 'ui.js', 'converter-availability.js'];
+    const keys = new Set();
+    for (const source of sources) {
+        const code = await readFile(new URL(`./${source}`, import.meta.url), 'utf8');
+        for (const match of code.matchAll(/\bt\('([a-z0-9_]+)'/gi)) keys.add(match[1]);
+        for (const match of code.matchAll(/t\(`tooltip_\$\{[^}]+\}`\)/g)) {
+            for (const status of ['applied', 'verified', 'warning', 'skipped']) keys.add(`tooltip_${status}`);
+        }
+    }
+    assert.ok(keys.size > 0, 'Expected at least one message key in app code');
+    for (const [language, translations] of Object.entries(I18N)) {
+        for (const key of keys) {
+            assert.ok(key in translations, `Missing ${language} translation for ${key}`);
+        }
+    }
+});

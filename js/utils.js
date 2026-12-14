@@ -105,12 +105,7 @@ export function sniffImageMimeType(bytes) {
     return '';
 }
 
-export function sanitizeHtml(html) {
-    // Basic sanitization or regex cleanup
-    return html.trim();
-}
-
-export async function perfomCompression(blob) {
+export async function performCompression(blob) {
     return new Promise((resolve, reject) => {
         const img = new Image();
         const objectUrl = URL.createObjectURL(blob);

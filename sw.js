@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kdp-fix-v7';
+const CACHE_NAME = 'kdp-fix-v8';
 const APP_BASE = new URL('.', self.registration.scope);
 const LOCAL_ASSETS = [
     '',
@@ -67,8 +67,9 @@ self.addEventListener('fetch', event => {
     if (requestUrl.origin === APP_BASE.origin && requestUrl.pathname.startsWith(converterApiPath)) return;
 
     event.respondWith((async () => {
+        const isNavigation = event.request.mode === 'navigate';
         const cached = await caches.match(event.request);
-        if (cached) return cached;
+        if (cached && !isNavigation) return cached;
         try {
             const response = await fetch(event.request);
             if (response.ok && response.type !== 'opaque') {
@@ -79,7 +80,8 @@ self.addEventListener('fetch', event => {
             }
             return response;
         } catch (error) {
-            if (event.request.mode === 'navigate') {
+            if (cached) return cached;
+            if (isNavigation) {
                 const offlinePage = await caches.match(new URL('index.html', APP_BASE).href);
                 if (offlinePage) return offlinePage;
             }
