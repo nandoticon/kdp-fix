@@ -7,3 +7,5 @@ test-results/
 playwright-report/
 __pycache__/
 *.pyc
+npm-cache/
+review-shots/
