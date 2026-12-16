@@ -5,7 +5,8 @@
   "main": "script.js",
   "scripts": {
     "test": "node --test",
-    "stamp-cache": "node scripts/stamp-sw.js"
+    "stamp-cache": "node scripts/stamp-sw.js",
+    "release": "node scripts/release.js"
   },
   "repository": {
     "type": "git",
