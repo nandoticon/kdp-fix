@@ -5,14 +5,21 @@ import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
-const swPath = path.join(repoRoot, 'sw.js');
+// Optional argument allows stamping an arbitrary sw.js (used by tests and CI).
+const swPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(repoRoot, 'sw.js');
 
-let version;
-try {
-  version = execSync('git rev-parse --short HEAD', { cwd: repoRoot }).toString().trim();
-} catch {
-  version = `local-${Date.now()}`;
+function resolveVersion() {
+  try {
+    return execSync('git rev-parse --short HEAD', { cwd: repoRoot }).toString().trim();
+  } catch {
+    // Fall back to CI-provided commit info (Vercel, GitHub Actions) before the timestamp.
+    const ciSha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '';
+    if (ciSha) return ciSha.slice(0, 7);
+    return `local-${Date.now()}`;
+  }
 }
+
+const version = resolveVersion();
 
 const cacheName = `kdp-fix-${version}`;
 const original = fs.readFileSync(swPath, 'utf8');
