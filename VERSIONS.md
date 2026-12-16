@@ -7,7 +7,7 @@ real when it has an annotated git tag (`vX.Y.Z`) and a matching GitHub
 Release. Use `npm run release -- <patch|minor|major>` to cut one; it checks
 this file, runs the tests, bumps `package.json`, and creates the tag.
 
-## v2.4.0 — Unreleased
+## v2.4.0 — 2026-12-16
 
 - Route the Vercel deployment through the converter container and improve
   the ebook conversion UX, including a full-width upload workspace.
