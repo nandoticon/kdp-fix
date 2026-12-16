@@ -1,38 +1,57 @@
-# Version history
+# Changelog
 
-## v2.3 — October 14, 2026
+All notable changes to this project are documented in this file.
 
-- Add optional conversions between EPUB, MOBI, and AZW3 using Calibre in a Vercel container.
-- Keep EPUB repair local and offline; explicitly disclose that conversion uploads the selected book to Vercel.
-- Limit conversion input and output to 4 MiB, cap conversion time, validate file signatures, and remove temporary files after each request.
-- Add conversion mode, target selection, per-file download results, and localized English, Portuguese, and Spanish UI.
+Versions follow [semantic versioning](https://semver.org). A version is only
+real when it has an annotated git tag (`vX.Y.Z`) and a matching GitHub
+Release. Use `npm run release -- <patch|minor|major>` to cut one; it checks
+this file, runs the tests, bumps `package.json`, and creates the tag.
 
-## v2.2 — October 14, 2026
+## v2.4.0 — Unreleased
 
-- Add a clear-results action that closes previews, revokes cover object URLs, and releases processed book data.
-- Correct the wide-screen layout so the status, controls, and results flow together in one results panel.
-- Reject unsupported or malformed text encodings instead of silently falling back to UTF-8 and altering book content.
-- Validate cover image signatures and reject file types that do not match their contents.
-- Keep EPUB repair independent of the optional conversion service; report converter unavailability without blocking offline repair.
+- Route the Vercel deployment through the converter container and improve
+  the ebook conversion UX, including a full-width upload workspace.
+- Review fixes: complete i18n key coverage, offline cache corrections,
+  Subresource Integrity hashes, security headers, and header layout.
+- UI overhaul: centered layout, smoother motion, accessible modals, and a
+  fix for the blank EPUB preview (the frame now loads after the modal shows).
+- Bundle the Inter font locally so the UI no longer depends on a CDN.
+- GitHub Actions CI: unit tests, backend tests, Playwright E2E, and a
+  Vercel container smoke test that verifies the service-worker cache was
+  stamped for the build.
+- Service-worker cache name is now stamped from the actual git revision at
+  build time instead of a hand-edited constant.
+
+## v2.3.0 — 2026-10-14
+
+- Add optional conversions between EPUB, MOBI, and AZW3 using Calibre in a
+  Vercel container, with a converter health endpoint.
+- Keep EPUB repair local and offline; explicitly disclose that conversion
+  uploads the selected book to Vercel.
+- Limit conversion input and output to 4 MiB, cap conversion time, validate
+  file signatures, and remove temporary files after each request.
+- Add conversion mode, target selection, and per-file download results.
+
+## v2.2.0 — 2026-10-14
+
+- Reject unsupported or malformed text encodings instead of silently falling
+  back to UTF-8 and altering book content.
+- Validate cover image signatures and reject file types that do not match
+  their contents.
+- Add a clear-results action that closes previews, revokes cover object
+  URLs, and releases processed book data.
+- Correct the wide-screen layout so the status, controls, and results flow
+  together in one results panel.
 - Add regression coverage for strict encoding and image-signature validation.
 
-## v2.1 — October 14, 2026
+## Earlier history (untagged)
 
-- Decode EPUB text according to byte-order marks and declared XML encodings; normalize supported text declarations to UTF-8 before export.
-- Close ZIP readers after errors and reject malformed/missing package documents with a clear per-file error.
-- Preserve CSS, embedded fonts, and original image accessibility content rather than applying potentially damaging guesses.
-- Generate navigation in OPF spine order and support namespaced package documents and Dublin Core metadata.
-- Limit concurrent batch processing to two EPUBs and summarize partial failures.
-- Reject archives with more than 20,000 entries or 512 MiB of declared uncompressed content.
-- Split the app, UI, preview, and translation dictionaries into JavaScript modules; organize CSS in layers and page markup in cached HTML fragments.
-- Add regression coverage for encoding, path handling, and translations across all page fragments.
+Before v2.2.0 this project had no tags and no GitHub Releases, and the
+version number was not enforced anywhere. For the record:
 
-## v2.0
-
-- Modular ES module application and service-worker-based offline caching.
-- Batch processing, metadata editing, cover replacement, and chapter preview.
-- English, Portuguese, and Spanish translations; light and dark themes.
-
-## v1.5
-
-- Initial batch support, metadata editor, EPUB preview, and responsive visual redesign.
+- 2026-02-03 — modular ES module application, service-worker-based offline
+  caching (PWA), English/Portuguese/Spanish translations, light and dark
+  themes, and project reorganization. `package.json` was introduced at
+  1.0.0 in this rework and later jumped to 2.2.0.
+- 2022–2023 (upstream) — batch processing, metadata and encoding fixes;
+  the last commit message of that era self-identified as "Version 1.3".
