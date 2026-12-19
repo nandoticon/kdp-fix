@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const port = Number(process.env.PORT || 8000);
+const rawPort = process.env.PORT;
+const port = rawPort && Number(rawPort) > 0 ? Number(rawPort) : 8000;
 
 const mime = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript',

@@ -106,7 +106,7 @@ h1 {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
-.feature-item h3 {
+.feature-item h2 {
     font-size: 0.95rem;
     /* Reduced from 1.1rem */
     margin-bottom: 0.4rem;

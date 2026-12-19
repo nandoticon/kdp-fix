@@ -3,6 +3,7 @@
   "short_name": "KindleFix",
   "description": "Repair EPUBs offline and optionally convert EPUB, MOBI, and AZW3 formats.",
   "start_url": ".",
+  "scope": ".",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#007aff",

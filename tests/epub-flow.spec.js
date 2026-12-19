@@ -5,6 +5,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 test('uploads, repairs, edits metadata, previews, and downloads an EPUB', async ({ page }) => {
   await page.goto('/');
+  await page.waitForFunction(() => window.__kdpReady === true);
 
   await page.setInputFiles('#file', path.join(__dirname, 'fixtures', 'test.epub'));
 

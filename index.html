@@ -1,28 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Kindle EPUB Fix v2.3</title>
-    <meta name="theme-color" content="#007aff">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
-    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-    <script src="vendor/zip.min.js"></script>
-    <script src="vendor/FileSaver.min.js"></script>
-    <script src="vendor/lucide.min.js"></script>
-    <link rel="stylesheet" href="styles.css">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Kindle EPUB Fix v2.3</title>
+    <meta name="theme-color" content="#007aff">
+    <meta name="color-scheme" content="dark light">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <script src="vendor/zip.min.js"></script>
+    <script src="vendor/FileSaver.min.js"></script>
+    <script src="vendor/lucide.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
         <link rel="manifest" href="manifest.json">
-</head>
-<body>
-    <div class="container">
-        <div id="app-header"></div>
-        <div id="app-workspace"></div>
-        <div id="app-overview"></div>
-    </div>
-    <div id="app-modals"></div>
-    <script type="module" src="js/bootstrap.js"></script>
-</body>
-</html>
+</head>
+<body>
+    <main class="container">
+        <div id="app-header"></div>
+        <div id="app-workspace"></div>
+        <div id="app-overview"></div>
+    </main>
+    <div id="app-modals"></div>
+    <script type="module" src="js/bootstrap.js"></script>
+</body>
+</html>

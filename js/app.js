@@ -22,6 +22,12 @@ let isDownloadingAll = false;
 let converterAvailable = false;
 const MAX_CONVERSION_BATCH = 5;
 
+function requestPersistentStorage() {
+  if (navigator.storage && typeof navigator.storage.persist === 'function') {
+    navigator.storage.persist().catch(() => {});
+  }
+}
+
 const outputDiv = document.getElementById('output');
 const mainStatusDiv = document.getElementById('main_status');
 const fileInput = document.getElementById('file');
@@ -82,12 +88,12 @@ async function handleFiles(files) {
     await handleConversionFiles(files);
     return;
   }
-  const fileArray = Array.from(files).filter(file => /\.epub$/i.test(file.name));
+  const rawFiles = Array.from(files || []);
+  const fileArray = rawFiles.filter(file => /\.epub$/i.test(file.name));
   if (!fileArray.length || isProcessing || isDownloadingAll) return;
 
   isProcessing = true;
   const run = ++processingRun;
-  fileInput.disabled = true;
   dropZone.setAttribute('aria-disabled', 'true');
   closeMetadataModal();
   closeReaderModal();
@@ -180,6 +186,7 @@ async function handleFiles(files) {
     resultsToolbar.style.display = 'flex';
     btnClearResults.style.display = 'inline-flex';
   }
+  requestPersistentStorage();
   console.log(`Processed ${fileArray.length} files in ${(performance.now() - startTime).toFixed(2)}ms`);
 }
 
@@ -247,7 +254,6 @@ async function handleConversionFiles(files) {
   isProcessing = true;
   const run = ++processingRun;
   const target = document.getElementById('conversion-target').value;
-  fileInput.disabled = true;
   processingMode.disabled = true;
   document.getElementById('conversion-target').disabled = true;
   dropZone.setAttribute('aria-disabled', 'true');
@@ -301,6 +307,7 @@ async function handleConversionFiles(files) {
       }
     }
     setStatus(failureCount ? t('done_with_errors', fileArray.length, failureCount) : t('conversion_complete'), failureCount ? 'warning' : 'success');
+    requestPersistentStorage();
     resultsToolbar.style.display = 'flex';
     btnClearResults.style.display = 'inline-flex';
   } catch (error) {
@@ -308,7 +315,6 @@ async function handleConversionFiles(files) {
     setStatus(`${t('conversion_failed')}: ${error.message}`, 'error');
   } finally {
     isProcessing = false;
-    fileInput.disabled = false;
     processingMode.disabled = false;
     document.getElementById('conversion-target').disabled = false;
     dropZone.removeAttribute('aria-disabled');
@@ -469,8 +475,9 @@ function applyBulkMetadata() {
   }
 }
 
-fileInput.addEventListener('change', event => {
-  handleFiles(event.target.files);
+fileInput.addEventListener('change', async event => {
+  const selectedFiles = event.target.files;
+  await handleFiles(selectedFiles);
   fileInput.value = '';
 });
 
@@ -596,6 +603,7 @@ if (localStorage.getItem('kdp_theme') === 'light') {
 applyI18N();
 updateProcessingMode();
 refreshIcons();
+window.__kdpReady = true;
 void showConverterAvailability({
   t,
   refreshIcons,

@@ -21,7 +21,7 @@ export default {
         download_all: 'Download all as ZIP',
         clear_results: 'Clear results',
         results_cleared: 'Results cleared; book data has been released from memory.',
-        change_language: 'Change language',
+        change_language: 'Change language (EN / PT / ES)',
         toggle_theme: 'Toggle light or dark theme',
         conversion_unavailable: 'Optional conversion is unavailable right now. EPUB repair still works offline.',
         processing_mode_label: 'Task',
