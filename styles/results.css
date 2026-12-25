@@ -333,6 +333,3 @@
 .result-card.is-error { border-color: #FF3B30; }
 .result-card.is-error h3 { color: #FF3B30; }
 .result-card.is-error p { color: var(--text-secondary); }
-
-/* Modal focus target */
-.modal-dialog-title:focus { outline: none; }

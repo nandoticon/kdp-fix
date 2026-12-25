@@ -434,26 +434,3 @@ input[type="text"]:focus {
     opacity: 0;
     cursor: pointer;
 }
-
-.options {
-    margin-top: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    justify-content: center;
-}
-
-.checkbox-container {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    cursor: pointer;
-    font-size: 0.95rem;
-    color: var(--text-secondary);
-}
-
-.checkbox-container input {
-    width: 1.1rem;
-    height: 1.1rem;
-    accent-color: var(--primary);
-}

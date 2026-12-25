@@ -34,7 +34,6 @@ export class EPUBBook {
         this.metadata = { title: '', author: '', language: '', series: '', description: '', publisher: '', rights: '', date: '' };
         this.opfPath = '';
         this.coverUrl = null;
-        this.coverPath = '';
         this.files = Object.create(null);
         this.binary_files = Object.create(null);
     }
@@ -122,8 +121,7 @@ export class EPUBBook {
         }
 
         if (coverItem) {
-            this.coverPath = coverItem.getAttribute('href');
-            const fullPath = resolveEpubPath(this.opfPath, this.coverPath);
+            const fullPath = resolveEpubPath(this.opfPath, coverItem.getAttribute('href'));
 
             if (fullPath in this.binary_files) {
                 const mediaType = coverItem.getAttribute('media-type') || 'image/jpeg';
@@ -374,45 +372,39 @@ export class EPUBBook {
             if (!manifest) {
                 // Create manifest if it doesn't exist
                 const packageEl = opf.documentElement;
-                if (packageEl) {
-                    manifest = opf.createElementNS(packageEl.namespaceURI, 'manifest');
-                    packageEl.appendChild(manifest);
-                }
+                manifest = opf.createElementNS(packageEl.namespaceURI, 'manifest');
+                packageEl.appendChild(manifest);
             }
 
-            if (manifest) {
-                let navItem = items.find(item =>
-                    item.getAttribute('properties')?.split(/\s+/).includes('nav') ||
-                    normalizeEpubPath(resolveEpubPath(this.opfPath, item.getAttribute('href') || '')) === navPath
-                );
-                if (!navItem) {
-                    navItem = opf.createElementNS(manifest.namespaceURI, 'item');
-                    let id = 'nav';
-                    let suffix = 1;
-                    while (opf.getElementById(id) || items.some(item => item.getAttribute('id') === id)) {
-                        id = `nav-${suffix++}`;
-                    }
-                    navItem.setAttribute('id', id);
-                    manifest.appendChild(navItem);
-                } else if (!navItem.getAttribute('id')) {
-                    let suffix = items.length + 1;
-                    let id = `nav-${suffix++}`;
-                    while (items.some(item => item.getAttribute('id') === id)) {
-                        id = `nav-${suffix++}`;
-                    }
-                    navItem.setAttribute('id', id);
+            let navItem = items.find(item =>
+                item.getAttribute('properties')?.split(/\s+/).includes('nav') ||
+                normalizeEpubPath(resolveEpubPath(this.opfPath, item.getAttribute('href') || '')) === navPath
+            );
+            if (!navItem) {
+                navItem = opf.createElementNS(manifest.namespaceURI, 'item');
+                let id = 'nav';
+                let suffix = 1;
+                while (opf.getElementById(id) || items.some(item => item.getAttribute('id') === id)) {
+                    id = `nav-${suffix++}`;
                 }
-                navItem.setAttribute('href', relativeEpubPath(this.opfPath, navPath));
-                navItem.setAttribute('media-type', 'application/xhtml+xml');
-                const properties = new Set((navItem.getAttribute('properties') || '').split(/\s+/).filter(Boolean));
-                properties.add('nav');
-                navItem.setAttribute('properties', [...properties].join(' '));
-
-                this.files[this.opfPath] = new XMLSerializer().serializeToString(opf);
-                this.addOptimization('opt_toc_applied', 'applied', headings.length);
-            } else {
-                this.addOptimization('opt_toc_applied_skip', 'warning', headings.length);
+                navItem.setAttribute('id', id);
+                manifest.appendChild(navItem);
+            } else if (!navItem.getAttribute('id')) {
+                let suffix = items.length + 1;
+                let id = `nav-${suffix++}`;
+                while (items.some(item => item.getAttribute('id') === id)) {
+                    id = `nav-${suffix++}`;
+                }
+                navItem.setAttribute('id', id);
             }
+            navItem.setAttribute('href', relativeEpubPath(this.opfPath, navPath));
+            navItem.setAttribute('media-type', 'application/xhtml+xml');
+            const properties = new Set((navItem.getAttribute('properties') || '').split(/\s+/).filter(Boolean));
+            properties.add('nav');
+            navItem.setAttribute('properties', [...properties].join(' '));
+
+            this.files[this.opfPath] = new XMLSerializer().serializeToString(opf);
+            this.addOptimization('opt_toc_applied', 'applied', headings.length);
         } catch (e) {
             console.error('Unable to register generated EPUB navigation:', e);
             this.addOptimization('opt_toc_applied_fail', 'warning', headings.length);
@@ -558,24 +550,6 @@ export class EPUBBook {
         return paths;
     }
 
-    getFirstSpineFile() {
-        if (!this.opfPath || !(this.opfPath in this.files)) return '';
-        const opf = new DOMParser().parseFromString(this.files[this.opfPath], 'text/xml');
-        if (firstByLocalName(opf, 'parsererror')) return '';
-        const manifest = new Map();
-        for (const item of elementsByLocalName(opf, 'item')) {
-            manifest.set(item.getAttribute('id'), resolveEpubPath(this.opfPath, item.getAttribute('href') || ''));
-        }
-        const spine = elementsByLocalName(opf, 'spine')[0];
-        if (!spine) return '';
-        for (const itemref of elementsByLocalName(spine, 'itemref')) {
-            if (itemref.getAttribute('linear') === 'no') continue;
-            const path = manifest.get(itemref.getAttribute('idref'));
-            if (path && (this.files[path] !== undefined) && /\.(?:html?|xhtml)$/i.test(path)) return path;
-        }
-        return '';
-    }
-
     async writeEPUB() {
         if (this.files.mimetype?.trim() !== 'application/epub+zip') {
             throw new Error('Cannot create EPUB: required mimetype entry is missing or invalid');
@@ -665,7 +639,6 @@ export class EPUBBook {
             metadata.appendChild(coverMeta);
         }
         if (coverMeta) coverMeta.setAttribute('content', itemId);
-        this.coverPath = coverItem.getAttribute('href');
         this.binary_files[coverFile] = uint8;
         this.files[this.opfPath] = new XMLSerializer().serializeToString(opf);
         this.findCover();

@@ -80,7 +80,6 @@ function updateProcessingMode() {
   conversionOptions.hidden = !converting;
   fileInput.accept = converting ? '.epub,.mobi,.azw3' : '.epub';
   dropZone.querySelector('p').textContent = t(converting ? 'convert_upload' : 'upload');
-  dropZone.dataset.mode = converting ? 'convert' : 'repair';
 }
 
 async function handleFiles(files) {
