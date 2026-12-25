@@ -37,6 +37,34 @@ function ensurePackageChild(opf, localName) {
     return child;
 }
 
+export class BoundedUint8ArrayWriter extends zip.Writer {
+    constructor(maxBytes) {
+        super();
+        this.maxBytes = maxBytes;
+        this.byteLength = 0;
+        this.chunks = [];
+    }
+
+    writeUint8Array(chunk) {
+        if (this.byteLength + chunk.length > this.maxBytes) {
+            throw new Error('EPUB expands beyond the 512 MiB processing limit');
+        }
+        super.writeUint8Array(chunk);
+        this.chunks.push(chunk.slice());
+        this.byteLength += chunk.length;
+    }
+
+    getData() {
+        const result = new Uint8Array(this.byteLength);
+        let offset = 0;
+        for (const chunk of this.chunks) {
+            result.set(chunk, offset);
+            offset += chunk.length;
+        }
+        return result;
+    }
+}
+
 function getTextByLocalName(root, localName) {
     return elementsByLocalName(root, localName)
         .find(element => element.namespaceURI === DC_NAMESPACE)?.textContent?.trim() || '';
@@ -67,7 +95,8 @@ export class EPUBBook {
             let totalDeclaredBytes = 0;
             let totalActualBytes = 0;
             const readEntry = async entry => {
-                const bytes = await entry.getData(new zip.Uint8ArrayWriter());
+                const writer = new BoundedUint8ArrayWriter(MAX_UNCOMPRESSED_BYTES - totalActualBytes);
+                const bytes = await entry.getData(writer);
                 totalActualBytes += bytes.byteLength;
                 if (totalActualBytes > MAX_UNCOMPRESSED_BYTES) {
                     throw new Error('EPUB expands beyond the 512 MiB processing limit');
@@ -85,10 +114,13 @@ export class EPUBBook {
                     }
                 }
                 const ext = filename.split('.').pop().toLowerCase();
-                if (filename === 'mimetype' || ['html', 'xhtml', 'htm', 'xml', 'svg', 'css', 'opf', 'ncx', 'txt'].includes(ext)) {
-                    this.files[filename] = decodeEpubText(await readEntry(entry));
+                const bytes = await readEntry(entry);
+                if (filename === 'mimetype') {
+                    this.files[filename] = new TextDecoder().decode(bytes);
+                } else if (['html', 'xhtml', 'htm', 'xml', 'svg', 'css', 'opf', 'ncx', 'txt'].includes(ext)) {
+                    this.files[filename] = decodeEpubText(bytes);
                 } else {
-                    this.binary_files[filename] = await readEntry(entry);
+                    this.binary_files[filename] = bytes;
                 }
             }
         } finally {
@@ -271,7 +303,7 @@ export class EPUBBook {
                 const [pathPart, fragment] = href.split('#', 2);
                 if (!fragment) return;
                 const targetPath = pathPart ? resolveEpubPath(f, pathPart) : normalizeEpubPath(f);
-                let decodedFragment = fragment;
+                let decodedFragment;
                 try {
                     decodedFragment = decodeURIComponent(fragment);
                 } catch {
@@ -456,7 +488,7 @@ export class EPUBBook {
                     if (!href || /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) return;
                     const [pathPart, fragment = ''] = href.split('#', 2);
                     const targetFile = pathPart ? resolveEpubPath(f, pathPart) : normalizeEpubPath(f);
-                    let decodedFragment = fragment;
+                    let decodedFragment;
                     try {
                         decodedFragment = decodeURIComponent(fragment);
                     } catch {

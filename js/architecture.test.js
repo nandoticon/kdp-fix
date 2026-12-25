@@ -158,6 +158,9 @@ test('reader preview shows the modal before loading the frame and keeps a light 
     assert.match(formStyles, /#reader-frame\s*\{[^}]*color-scheme:\s*light/s);
     // The preview document forces dark text on a white page.
     assert.match(preview, /body\{background:#fff;color:#1d1d1f/);
-    // Scripts stay blocked in the preview frame.
-    assert.match(modals, /id="reader-frame"[^>]*sandbox=""/);
+    // Scripts stay blocked by the preview CSP; allow-scripts avoids noisy
+    // sandbox console warnings while sandboxing keeps the opaque origin.
+    assert.match(preview, /script-src 'none'/);
+    assert.match(modals, /id="reader-frame"[^>]*sandbox="allow-scripts"/);
+    assert.doesNotMatch(modals, /allow-same-origin/);
 });

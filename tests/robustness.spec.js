@@ -10,12 +10,16 @@ const coverPng = Buffer.from(
   'base64'
 );
 
-async function buildEpub(page, { includeMimetype = true, includeMetadata = true } = {}) {
+async function buildEpub(page, { includeMimetype = true, includeMetadata = true, mimetypeBytes = null, chapterHtml = null } = {}) {
   const bytes = await page.evaluate(async options => {
     const blobWriter = new zip.BlobWriter('application/epub+zip');
     const writer = new zip.ZipWriter(blobWriter, { extendedTimestamp: false });
     if (options.includeMimetype) {
-      await writer.add('mimetype', new zip.TextReader('application/epub+zip'), { level: 0 });
+      if (options.mimetypeBytes) {
+        await writer.add('mimetype', new zip.Uint8ArrayReader(new Uint8Array(options.mimetypeBytes)), { level: 0 });
+      } else {
+        await writer.add('mimetype', new zip.TextReader('application/epub+zip'), { level: 0 });
+      }
     }
     await writer.add('META-INF/container.xml', new zip.TextReader(
       '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">' +
@@ -30,14 +34,14 @@ async function buildEpub(page, { includeMimetype = true, includeMetadata = true 
       '<manifest><item id="ch1" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest>' +
       '<spine><itemref idref="ch1"/></spine></package>'
     ));
-    await writer.add('OPS/chapter.xhtml', new zip.TextReader(
+    const chapter = options.chapterHtml ??
       '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml">' +
-      '<head><title>Ch</title></head><body><h1>Chapter</h1><p>Hello</p></body></html>'
-    ));
+      '<head><title>Ch</title></head><body><h1>Chapter</h1><p>Hello</p></body></html>';
+    await writer.add('OPS/chapter.xhtml', new zip.TextReader(chapter));
     await writer.close();
     const blob = await blobWriter.getData();
     return Array.from(new Uint8Array(await blob.arrayBuffer()));
-  }, { includeMimetype, includeMetadata });
+  }, { includeMimetype, includeMetadata, mimetypeBytes, chapterHtml });
   return Buffer.from(bytes);
 }
 
@@ -64,7 +68,7 @@ test('updated cover images render under the page CSP', async ({ page }) => {
   await card.locator('input[type=file]').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: coverPng });
   const image = page.locator('.result-card:not(.is-error) .cover-preview img').first();
   await expect(image).toHaveCount(1);
-  await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect.poll(() => image.evaluate(img => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
 test('a pending cover update cannot mutate a newer upload batch', async ({ page }) => {
@@ -145,11 +149,101 @@ test('EPUBs without metadata can update their cover and metadata', async ({ page
   await card.locator('input[type=file]').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: coverPng });
   const image = page.locator('.result-card:not(.is-error) .cover-preview img').first();
   await expect(image).toHaveCount(1);
-  await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect.poll(() => image.evaluate(img => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)).toBe(true);
   await page.locator('.result-card:not(.is-error) .result-actions button').nth(0).click();
   await expect(page.locator('#modal-metadata')).toHaveClass(/active/);
   await page.fill('#edit-title', 'Added Title');
   await page.click('#metadata-save');
   await expect(page.locator('#modal-metadata')).not.toHaveClass(/active/);
   await expect(page.locator('.result-card:not(.is-error)')).toContainText('Added Title');
+});
+
+test('corrupted mimetype bytes are repaired so the EPUB can be downloaded', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => window.__kdpReady === true);
+  const epub = await buildEpub(page, { mimetypeBytes: [0x80, 0xff, 0xfe, 0x00] });
+  await page.setInputFiles('#file', { name: 'bad-mime.epub', mimeType: 'application/epub+zip', buffer: epub });
+  const card = page.locator('.result-card:not(.is-error)').first();
+  await expect(card).toBeVisible({ timeout: 30000 });
+  await expect(card.locator('.optimization-checklist')).toContainText('EPUB mimetype repaired');
+  const downloadPromise = page.waitForEvent('download');
+  await card.locator('.result-actions button').nth(2).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('bad-mime.epub');
+});
+
+test('ZIP entry expansion is bounded while streaming and cannot allocate past the limit', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => window.__kdpReady === true);
+  const result = await page.evaluate(async () => {
+    const enginePath = '/js/epub-engine.js';
+    const { BoundedUint8ArrayWriter, EPUBBook } = await import(enginePath);
+
+    const blobWriter = new zip.BlobWriter('application/zip');
+    const zipWriter = new zip.ZipWriter(blobWriter);
+    await zipWriter.add('big.bin', new zip.Uint8ArrayReader(new Uint8Array(64).fill(65)));
+    await zipWriter.close();
+    const reader = new zip.ZipReader(new zip.BlobReader(await blobWriter.getData()));
+    const entries = await reader.getEntries();
+    let streamError = '';
+    try {
+      await entries[0].getData(new BoundedUint8ArrayWriter(8));
+    } catch (error) {
+      streamError = error.message;
+    }
+    await reader.close();
+
+    const originalZipReader = zip.ZipReader;
+    zip.ZipReader = class {
+      async getEntries() {
+        return [{
+          filename: 'huge.bin',
+          directory: false,
+          uncompressedSize: 1,
+          getData(writer) {
+            writer.writeUint8Array({ length: 512 * 1024 * 1024 + 1 });
+            return writer.getData();
+          }
+        }];
+      }
+      async close() {}
+    };
+    let epubError = '';
+    try {
+      await new EPUBBook().readEPUB(new Blob(['x']));
+    } catch (error) {
+      epubError = error.message;
+    } finally {
+      zip.ZipReader = originalZipReader;
+    }
+    return { streamError, epubError };
+  });
+  expect(result.streamError).toContain('512 MiB');
+  expect(result.epubError).toContain('512 MiB');
+});
+
+test('reader preview stays script-disabled without sandbox console warnings', async ({ page }) => {
+  const consoleMessages = [];
+  page.on('console', message => consoleMessages.push(message.text()));
+  await page.goto('/');
+  await page.waitForFunction(() => window.__kdpReady === true);
+  const epub = await buildEpub(page, {
+    chapterHtml: '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml">' +
+      '<head><title>Ch</title></head><body><h1>Chapter</h1>' +
+      '<script>parent.document.body.dataset.previewScriptRan="yes"</script>' +
+      '<img src="missing.png" onerror="parent.document.body.dataset.previewScriptRan=\'img\'">' +
+      '<p>Safe</p></body></html>'
+  });
+  await page.setInputFiles('#file', { name: 'scripted.epub', mimeType: 'application/epub+zip', buffer: epub });
+  const card = page.locator('.result-card:not(.is-error)').first();
+  await expect(card).toBeVisible({ timeout: 30000 });
+  await card.locator('.result-actions button').nth(1).click();
+  await expect(page.locator('#modal-reader')).toHaveClass(/active/);
+  const frame = page.frameLocator('#reader-frame');
+  await expect(frame.locator('h1')).toHaveText('Chapter');
+  const csp = await frame.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(csp).toContain("script-src 'none'");
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => document.body.dataset.previewScriptRan)).toBeUndefined();
+  expect(consoleMessages.filter(text => /Blocked script execution|Refused to execute|Content Security Policy/i.test(text))).toEqual([]);
 });

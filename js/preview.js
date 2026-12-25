@@ -114,7 +114,7 @@ export function makePreviewDocument(epub, chapterPath) {
 
   const csp = document.createElement('meta');
   csp.httpEquiv = 'Content-Security-Policy';
-  csp.content = "default-src data: blob:; img-src data: blob:; style-src data: 'unsafe-inline'; font-src data:; media-src data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'";
+  csp.content = "default-src data: blob:; script-src 'none'; img-src data: blob:; style-src data: 'unsafe-inline'; font-src data:; media-src data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'";
   document.head.prepend(csp);
   return `<!doctype html>${document.documentElement.outerHTML}`;
 }
