@@ -19,6 +19,7 @@ from converter import (
 
 SITE_ROOT = Path(__file__).resolve().parent / "site"
 MAX_ACTIVE_CONVERSIONS = threading.BoundedSemaphore(1)
+REQUEST_TIMEOUT_SECONDS = 60
 SAFE_FILENAME_CHARS = re.compile(r"[^A-Za-z0-9._() \-\u00a0-\uffff]")
 
 
@@ -36,6 +37,7 @@ def safe_download_name(filename, target):
 class ConverterHandler(SimpleHTTPRequestHandler):
     server_version = "KdpFix"
     sys_version = ""
+    timeout = REQUEST_TIMEOUT_SECONDS
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(SITE_ROOT), **kwargs)
@@ -101,7 +103,11 @@ class ConverterHandler(SimpleHTTPRequestHandler):
             return
 
         try:
-            data = self.rfile.read(int(content_length))
+            try:
+                data = self.rfile.read(int(content_length))
+            except TimeoutError as error:
+                self.close_connection = True
+                raise ConversionError("The upload timed out before the full file was received.", 408) from error
             if len(data) != int(content_length):
                 raise ConversionError("The upload ended before the full file was received.", 400)
             validate_input(data, source_extension)

@@ -1,6 +1,7 @@
 import io
 import http.client
 import json
+import socket
 import threading
 import unittest
 from urllib.parse import urlencode
@@ -121,6 +122,40 @@ class ConverterServerTests(unittest.TestCase):
             )
         self.assertEqual(status, 422)
         self.assertFalse(convert.called)
+        self.assertIn("EPUB archive", json.loads(body)["error"])
+
+    def test_times_out_stalled_upload_and_releases_conversion_slot(self):
+        query = urlencode({"target": "mobi"})
+        raw_request = (
+            f"POST /api/converter/convert?{query} HTTP/1.1\r\n"
+            f"Host: 127.0.0.1\r\n"
+            f"Content-Type: application/octet-stream\r\n"
+            f"Content-Length: 100\r\n"
+            f"X-Source-Filename: book.epub\r\n\r\n"
+        ).encode() + b"PK"
+        with patch.object(ConverterHandler, "timeout", 0.2):
+            with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+                sock.sendall(raw_request)
+                response = b""
+                while True:
+                    chunk = sock.recv(4096)
+                    if not chunk:
+                        break
+                    response += chunk
+        self.assertIn(b" 408 ", response)
+        self.assertIn(b"timed out", response)
+
+        status, _, body = self.request(
+            "POST",
+            f"/api/converter/convert?{query}",
+            body=b"not an epub",
+            headers={
+                "Content-Type": "application/octet-stream",
+                "Content-Length": "11",
+                "X-Source-Filename": "book.epub",
+            },
+        )
+        self.assertEqual(status, 422)
         self.assertIn("EPUB archive", json.loads(body)["error"])
 
 

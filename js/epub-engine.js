@@ -23,6 +23,20 @@ function firstByLocalName(root, localName) {
     return elementsByLocalName(root, localName)[0] || null;
 }
 
+const PACKAGE_CHILD_ORDER = ['metadata', 'manifest', 'spine', 'guide'];
+
+function ensurePackageChild(opf, localName) {
+    const existing = firstByLocalName(opf, localName);
+    if (existing) return existing;
+    const packageEl = opf.documentElement;
+    const child = opf.createElementNS(packageEl.namespaceURI, localName);
+    const later = PACKAGE_CHILD_ORDER.slice(PACKAGE_CHILD_ORDER.indexOf(localName) + 1)
+        .map(name => firstByLocalName(opf, name))
+        .find(Boolean);
+    packageEl.insertBefore(child, later || null);
+    return child;
+}
+
 function getTextByLocalName(root, localName) {
     return elementsByLocalName(root, localName)
         .find(element => element.namespaceURI === DC_NAMESPACE)?.textContent?.trim() || '';
@@ -50,23 +64,31 @@ export class EPUBBook {
                 throw new Error(`EPUB contains too many archive entries (limit: ${MAX_ARCHIVE_ENTRIES})`);
             }
 
-            let totalUncompressedBytes = 0;
+            let totalDeclaredBytes = 0;
+            let totalActualBytes = 0;
+            const readEntry = async entry => {
+                const bytes = await entry.getData(new zip.Uint8ArrayWriter());
+                totalActualBytes += bytes.byteLength;
+                if (totalActualBytes > MAX_UNCOMPRESSED_BYTES) {
+                    throw new Error('EPUB expands beyond the 512 MiB processing limit');
+                }
+                return bytes;
+            };
             for (const entry of entries) {
                 const filename = normalizeEpubPath(entry.filename);
                 if (entry.directory || !filename) continue;
                 const uncompressedSize = Number(entry.uncompressedSize);
                 if (Number.isFinite(uncompressedSize) && uncompressedSize > 0) {
-                    totalUncompressedBytes += uncompressedSize;
-                    if (totalUncompressedBytes > MAX_UNCOMPRESSED_BYTES) {
+                    totalDeclaredBytes += uncompressedSize;
+                    if (totalDeclaredBytes > MAX_UNCOMPRESSED_BYTES) {
                         throw new Error('EPUB expands beyond the 512 MiB processing limit');
                     }
                 }
                 const ext = filename.split('.').pop().toLowerCase();
                 if (filename === 'mimetype' || ['html', 'xhtml', 'htm', 'xml', 'svg', 'css', 'opf', 'ncx', 'txt'].includes(ext)) {
-                    const bytes = await entry.getData(new zip.Uint8ArrayWriter());
-                    this.files[filename] = decodeEpubText(bytes);
+                    this.files[filename] = decodeEpubText(await readEntry(entry));
                 } else {
-                    this.binary_files[filename] = await entry.getData(new zip.Uint8ArrayWriter());
+                    this.binary_files[filename] = await readEntry(entry);
                 }
             }
         } finally {
@@ -103,6 +125,11 @@ export class EPUBBook {
 
         const metaSeries = elementsByLocalName(opf, 'meta').find(meta => meta.getAttribute('name') === 'calibre:series');
         if (metaSeries) this.metadata.series = metaSeries.getAttribute('content') || '';
+
+        if (this.files.mimetype?.trim() !== 'application/epub+zip') {
+            this.files.mimetype = 'application/epub+zip';
+            this.addOptimization('opt_mimetype_applied', 'applied');
+        }
     }
 
     findCover() {
@@ -154,8 +181,7 @@ export class EPUBBook {
         const parser = new DOMParser();
         const opf = parser.parseFromString(this.files[this.opfPath], 'text/xml');
         if (firstByLocalName(opf, 'parsererror')) throw new Error('Cannot update metadata: package document is not valid XML');
-        const metadata = firstByLocalName(opf, 'metadata');
-        if (!metadata) throw new Error('Cannot update metadata: package metadata element is missing');
+        const metadata = ensurePackageChild(opf, 'metadata');
 
         const setTag = (tagName, value) => {
             const localName = tagName.slice(tagName.indexOf(':') + 1);
@@ -368,13 +394,7 @@ export class EPUBBook {
 
         // Try to register in manifest, but don't fail if OPF is broken
         try {
-            let manifest = firstByLocalName(opf, 'manifest');
-            if (!manifest) {
-                // Create manifest if it doesn't exist
-                const packageEl = opf.documentElement;
-                manifest = opf.createElementNS(packageEl.namespaceURI, 'manifest');
-                packageEl.appendChild(manifest);
-            }
+            const manifest = ensurePackageChild(opf, 'manifest');
 
             let navItem = items.find(item =>
                 item.getAttribute('properties')?.split(/\s+/).includes('nav') ||
@@ -578,10 +598,8 @@ export class EPUBBook {
 
         const opf = new DOMParser().parseFromString(this.files[this.opfPath], 'text/xml');
         if (firstByLocalName(opf, 'parsererror')) throw new Error('Cannot update cover: package document is not valid XML');
-        const manifest = firstByLocalName(opf, 'manifest');
-        if (!manifest) throw new Error('Cannot update cover: package manifest is missing');
-        const metadata = firstByLocalName(opf, 'metadata');
-        if (!metadata) throw new Error('Cannot update cover: package metadata element is missing');
+        const manifest = ensurePackageChild(opf, 'manifest');
+        const metadata = ensurePackageChild(opf, 'metadata');
 
         let coverItem = elementsByLocalName(opf, 'item')
             .find(item => item.getAttribute('properties')?.split(/\s+/).includes('cover-image'));

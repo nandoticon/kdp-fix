@@ -91,6 +91,7 @@ export default {
         opt_lang_warning: 'No se pudo identificar el idioma con confianza; se conservaron los metadatos originales',
         opt_encoding_applied: 'Codificación UTF-8 corregida en {n} archivos',
         opt_encoding_verified: 'Codificación UTF-8',
+        opt_mimetype_applied: 'Tipo MIME del EPUB corregido',
         opt_body_id_applied: 'Corregidos {n} enlaces de ID de cuerpo',
         opt_body_id_verified: 'Enlaces de ID de cuerpo',
         opt_stray_img_applied: 'Eliminadas {n} imágenes perdidas',
