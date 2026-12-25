@@ -33,9 +33,11 @@ test('resolves project files and rejects paths outside the project root', () => 
 
 test('serves index.html and refuses traversal requests', async t => {
   const server = createServer();
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise(resolve => server.close(resolve)));
-  const { port } = server.address();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(undefined)));
+  t.after(() => new Promise(resolve => server.close(() => resolve(undefined))));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Expected a TCP address');
+  const { port } = address;
 
   const index = await request(port, '/');
   assert.equal(index.status, 200);

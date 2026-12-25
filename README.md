@@ -41,9 +41,11 @@ Run the regression tests with Node.js 18 or newer:
 npm test
 ```
 
-Run the converter validation tests with Python 3:
+Run lint and type checks with Node.js, then the converter validation tests with Python 3:
 
 ```bash
+npm run lint
+npm run typecheck
 python -m unittest discover -s backend -p "test_*.py"
 ```
 

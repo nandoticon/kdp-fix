@@ -74,8 +74,9 @@ test('fails with a clear error when the CACHE_NAME declaration is missing', () =
   assert.throws(
     () => stamp(file),
     (error) => {
-      assert.equal(error.status, 1);
-      assert.match(String(error.stderr ?? error.message), /CACHE_NAME declaration not found/);
+      const err = /** @type {any} */ (error);
+      assert.equal(err.status, 1);
+      assert.match(String(err.stderr ?? err.message), /CACHE_NAME declaration not found/);
       return true;
     },
   );

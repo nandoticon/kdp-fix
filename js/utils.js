@@ -137,7 +137,7 @@ export async function performCompression(blob) {
                     return;
                 }
                 const reader = new FileReader();
-                reader.onload = () => resolve(new Uint8Array(reader.result));
+                reader.onload = () => resolve(new Uint8Array(/** @type {ArrayBuffer} */ (reader.result)));
                 reader.onerror = () => reject(reader.error || new Error('Unable to read compressed image'));
                 reader.readAsArrayBuffer(result);
             }, blob.type === 'image/png' ? 'image/png' : 'image/jpeg', blob.type === 'image/png' ? undefined : 0.8);

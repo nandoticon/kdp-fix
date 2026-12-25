@@ -43,16 +43,21 @@ function requestPersistentStorage() {
   }
 }
 
-const outputDiv = document.getElementById('output');
-const mainStatusDiv = document.getElementById('main_status');
-const fileInput = document.getElementById('file');
-const dropZone = document.getElementById('drop-zone');
-const resultsToolbar = document.getElementById('results-toolbar');
-const btnDlAll = document.getElementById('btnDlAll');
-const btnClearResults = document.getElementById('btnClearResults');
-const bulkEditContainer = document.getElementById('bulk-edit-container');
-const processingMode = document.getElementById('processing-mode');
-const conversionOptions = document.getElementById('conversion-options');
+/** @param {string} id */
+function getById(id) {
+  return /** @type {any} */ (document.getElementById(id));
+}
+
+const outputDiv = getById('output');
+const mainStatusDiv = getById('main_status');
+const fileInput = getById('file');
+const dropZone = getById('drop-zone');
+const resultsToolbar = getById('results-toolbar');
+const btnDlAll = getById('btnDlAll');
+const btnClearResults = getById('btnClearResults');
+const bulkEditContainer = getById('bulk-edit-container');
+const processingMode = getById('processing-mode');
+const conversionOptions = getById('conversion-options');
 
 function t(key, n, errors, total) {
   let text = I18N[currentLang][key] || I18N.en[key] || key;
@@ -267,15 +272,15 @@ async function handleConversionFiles(files) {
 
   isProcessing = true;
   const run = ++processingRun;
-  const target = document.getElementById('conversion-target').value;
+  const target = getById('conversion-target').value;
   processingMode.disabled = true;
-  document.getElementById('conversion-target').disabled = true;
+  getById('conversion-target').disabled = true;
   dropZone.setAttribute('aria-disabled', 'true');
   let failureCount = 0;
   try {
     if (!converterAvailable) {
       converterAvailable = await isConverterAvailable();
-      const statusElement = document.getElementById('conversion-status');
+      const statusElement = getById('conversion-status');
       statusElement.hidden = converterAvailable;
       if (!converterAvailable) {
         statusElement.querySelector('[data-converter-message]').textContent = t('conversion_unavailable');
@@ -330,7 +335,7 @@ async function handleConversionFiles(files) {
   } finally {
     isProcessing = false;
     processingMode.disabled = false;
-    document.getElementById('conversion-target').disabled = false;
+    getById('conversion-target').disabled = false;
     dropZone.removeAttribute('aria-disabled');
     refreshIcons();
   }
@@ -349,8 +354,8 @@ function clearResults() {
   filenames = [];
   dlfilenames = [];
   resultCards = [];
-  document.getElementById('bulk-author').value = '';
-  document.getElementById('bulk-series').value = '';
+  getById('bulk-author').value = '';
+  getById('bulk-series').value = '';
   outputDiv.replaceChildren();
   resultsToolbar.style.display = 'none';
   btnDlAll.style.display = 'none';
@@ -375,14 +380,14 @@ async function downloadEpub(idx) {
 function openEditor(idx) {
   currentEditIdx = idx;
   const metadata = epubInstances[idx].metadata;
-  document.getElementById('edit-title').value = metadata.title || '';
-  document.getElementById('edit-author').value = metadata.author || '';
-  document.getElementById('edit-series').value = metadata.series || '';
-  document.getElementById('edit-language').value = metadata.language || '';
-  document.getElementById('edit-description').value = metadata.description || '';
-  document.getElementById('edit-publisher').value = metadata.publisher || '';
-  document.getElementById('edit-rights').value = metadata.rights || '';
-  document.getElementById('edit-date').value = metadata.date || '';
+  getById('edit-title').value = metadata.title || '';
+  getById('edit-author').value = metadata.author || '';
+  getById('edit-series').value = metadata.series || '';
+  getById('edit-language').value = metadata.language || '';
+  getById('edit-description').value = metadata.description || '';
+  getById('edit-publisher').value = metadata.publisher || '';
+  getById('edit-rights').value = metadata.rights || '';
+  getById('edit-date').value = metadata.date || '';
   setModalState('modal-metadata', true);
 }
 
@@ -396,14 +401,14 @@ function saveMetadataChanges() {
   const epub = epubInstances[currentEditIdx];
   try {
     epub.updateMetadata({
-      title: document.getElementById('edit-title').value,
-      author: document.getElementById('edit-author').value,
-      series: document.getElementById('edit-series').value,
-      language: document.getElementById('edit-language').value,
-      description: document.getElementById('edit-description').value,
-      publisher: document.getElementById('edit-publisher').value,
-      rights: document.getElementById('edit-rights').value,
-      date: document.getElementById('edit-date').value
+      title: getById('edit-title').value,
+      author: getById('edit-author').value,
+      series: getById('edit-series').value,
+      language: getById('edit-language').value,
+      description: getById('edit-description').value,
+      publisher: getById('edit-publisher').value,
+      rights: getById('edit-rights').value,
+      date: getById('edit-date').value
     });
     const idx = currentEditIdx;
     const card = buildOutputHTML(idx);
@@ -421,13 +426,13 @@ function renderReaderChapter() {
   const epub = epubInstances[currentReaderIdx];
   const chapterPath = readerSpineFiles[readerChapterIndex];
   if (!chapterPath) return;
-  const frame = document.getElementById('reader-frame');
+  const frame = getById('reader-frame');
   const previewDocument = makePreviewDocument(epub, chapterPath);
   frame.srcdoc = previewDocument;
-  const label = document.getElementById('reader-chapter-label');
+  const label = getById('reader-chapter-label');
   if (label) label.textContent = t('chapter_label', readerChapterIndex + 1, undefined, readerSpineFiles.length);
-  const prev = document.getElementById('reader-prev');
-  const next = document.getElementById('reader-next');
+  const prev = getById('reader-prev');
+  const next = getById('reader-next');
   if (prev) prev.disabled = readerChapterIndex <= 0;
   if (next) next.disabled = readerChapterIndex >= readerSpineFiles.length - 1;
 }
@@ -448,7 +453,7 @@ function openReader(idx) {
 
 function closeReaderModal() {
   setModalState('modal-reader', false);
-  document.getElementById('reader-frame').srcdoc = '';
+  getById('reader-frame').srcdoc = '';
   currentReaderIdx = null;
   readerSpineFiles = [];
   readerChapterIndex = 0;
@@ -474,8 +479,8 @@ async function handleCoverChange(idx, file) {
 }
 
 function applyBulkMetadata() {
-  const author = document.getElementById('bulk-author').value.trim();
-  const series = document.getElementById('bulk-series').value.trim();
+  const author = getById('bulk-author').value.trim();
+  const series = getById('bulk-series').value.trim();
   if (!author && !series) return;
 
   try {
@@ -496,8 +501,8 @@ function applyBulkMetadata() {
   }
 }
 
-fileInput.addEventListener('change', async event => {
-  const selectedFiles = event.target.files;
+fileInput.addEventListener('change', async () => {
+  const selectedFiles = fileInput.files;
   await handleFiles(selectedFiles);
   fileInput.value = '';
 });
@@ -529,16 +534,16 @@ dropZone.addEventListener('keydown', event => {
   }
 });
 
-document.getElementById('metadata-save').addEventListener('click', saveMetadataChanges);
-document.getElementById('metadata-cancel').addEventListener('click', closeMetadataModal);
-document.getElementById('reader-close').addEventListener('click', closeReaderModal);
-document.getElementById('reader-prev').addEventListener('click', () => {
+getById('metadata-save').addEventListener('click', saveMetadataChanges);
+getById('metadata-cancel').addEventListener('click', closeMetadataModal);
+getById('reader-close').addEventListener('click', closeReaderModal);
+getById('reader-prev').addEventListener('click', () => {
   if (readerChapterIndex > 0) { readerChapterIndex--; renderReaderChapter(); }
 });
-document.getElementById('reader-next').addEventListener('click', () => {
+getById('reader-next').addEventListener('click', () => {
   if (readerChapterIndex < readerSpineFiles.length - 1) { readerChapterIndex++; renderReaderChapter(); }
 });
-document.getElementById('apply-bulk-metadata').addEventListener('click', applyBulkMetadata);
+getById('apply-bulk-metadata').addEventListener('click', applyBulkMetadata);
 btnClearResults.addEventListener('click', clearResults);
 
 btnDlAll.addEventListener('click', async () => {
@@ -583,7 +588,7 @@ btnDlAll.addEventListener('click', async () => {
   }
 });
 
-document.getElementById('lang-toggle').addEventListener('click', () => {
+getById('lang-toggle').addEventListener('click', () => {
   currentLang = currentLang === 'en' ? 'pt' : currentLang === 'pt' ? 'es' : 'en';
   writeStorage('kdp_lang', currentLang);
   applyI18N();
@@ -596,7 +601,7 @@ document.getElementById('lang-toggle').addEventListener('click', () => {
   refreshIcons();
 });
 
-document.getElementById('theme-toggle').addEventListener('click', () => {
+getById('theme-toggle').addEventListener('click', () => {
   document.body.classList.toggle('light-mode');
   const isLightMode = document.body.classList.contains('light-mode');
   writeStorage('kdp_theme', isLightMode ? 'light' : 'dark');
@@ -604,7 +609,7 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
   icon.id = 'theme-icon';
   icon.setAttribute('data-lucide', isLightMode ? 'sun' : 'moon');
   icon.setAttribute('aria-hidden', 'true');
-  document.getElementById('theme-toggle').replaceChildren(icon);
+  getById('theme-toggle').replaceChildren(icon);
   refreshIcons();
 });
 
@@ -628,7 +633,7 @@ window.__kdpReady = true;
 void showConverterAvailability({
   t,
   refreshIcons,
-  statusElement: document.getElementById('conversion-status')
+  statusElement: getById('conversion-status')
 }).then(available => {
   converterAvailable = available;
 });

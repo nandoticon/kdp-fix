@@ -5,6 +5,8 @@
   "main": "script.js",
   "scripts": {
     "test": "node --test",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "stamp-cache": "node scripts/stamp-sw.js",
     "release": "node scripts/release.js"
   },
@@ -21,6 +23,11 @@
   },
   "homepage": "https://github.com/nandoticon/kdp-fix#readme",
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
   }
 }

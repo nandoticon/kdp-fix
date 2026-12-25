@@ -21,7 +21,7 @@ export function setModalState(modalId, open, opener) {
   document.body.style.overflow = open ? 'hidden' : '';
   if (open) {
     modalOpener.set(modalId, opener || document.activeElement);
-    const focusable = modal.querySelector('input, button, [tabindex]');
+    const focusable = /** @type {HTMLElement | null} */ (modal.querySelector('input, button, [tabindex]'));
     if (focusable) focusable.focus({ preventScroll: true });
   } else {
     const previous = modalOpener.get(modalId);
@@ -34,7 +34,7 @@ export function trapModalTab(modalId, event) {
   if (event.key !== 'Tab') return;
   const modal = document.getElementById(modalId);
   if (!modal || !modal.classList.contains('active')) return;
-  const items = [...modal.querySelectorAll('input, button, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+  const items = /** @type {any[]} */ ([...modal.querySelectorAll('input, button, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')])
     .filter(el => !el.disabled && el.offsetParent !== null);
   if (!items.length) return;
   const first = items[0];
@@ -89,7 +89,7 @@ export function buildOutputCard({ epub, filename, t, onCoverChange, onEdit, onPr
   coverInput.type = 'file';
   coverInput.hidden = true;
   coverInput.accept = 'image/jpeg,image/png';
-  coverInput.addEventListener('change', event => onCoverChange(event.target.files[0]));
+  coverInput.addEventListener('change', () => onCoverChange(coverInput.files[0]));
   card.appendChild(coverInput);
 
   const coverButton = document.createElement('button');

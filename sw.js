@@ -1,5 +1,7 @@
+/// <reference lib="webworker" />
+const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 const CACHE_NAME = 'kdp-fix-v10';
-const APP_BASE = new URL('.', self.registration.scope);
+const APP_BASE = new URL('.', sw.registration.scope);
 const LOCAL_ASSETS = [
     '',
     'index.html',
@@ -44,30 +46,30 @@ const LOCAL_ASSETS = [
     'vendor/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7SUc.woff2'
 ].map(path => new URL(path, APP_BASE).href);
 
-self.addEventListener('install', event => {
+sw.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
         await cache.addAll(LOCAL_ASSETS);
     })());
 });
 
-self.addEventListener('message', event => {
+sw.addEventListener('message', event => {
     if (event.data && event.data.type === 'SKIP_WAITING') {
-        self.skipWaiting();
+        sw.skipWaiting();
     }
 });
 
-self.addEventListener('activate', event => {
+sw.addEventListener('activate', event => {
     event.waitUntil((async () => {
         const keys = await caches.keys();
         await Promise.all(keys
             .filter(key => key.startsWith('kdp-fix-') && key !== CACHE_NAME)
             .map(key => caches.delete(key)));
-        await self.clients.claim();
+        await sw.clients.claim();
     })());
 });
 
-self.addEventListener('fetch', event => {
+sw.addEventListener('fetch', event => {
     if (event.request.method !== 'GET') return;
     const requestUrl = new URL(event.request.url);
     const converterApiPath = new URL('api/converter/', APP_BASE).pathname;

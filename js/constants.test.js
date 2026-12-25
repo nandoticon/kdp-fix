@@ -31,7 +31,7 @@ test('every message key used in app code has a translation in each supported lan
     for (const source of sources) {
         const code = await readFile(new URL(`./${source}`, import.meta.url), 'utf8');
         for (const match of code.matchAll(/\bt\('([a-z0-9_]+)'/gi)) keys.add(match[1]);
-        for (const match of code.matchAll(/t\(`tooltip_\$\{[^}]+\}`\)/g)) {
+        if (/t\(`tooltip_\$\{[^}]+\}`\)/.test(code)) {
             for (const status of ['applied', 'verified', 'warning', 'skipped']) keys.add(`tooltip_${status}`);
         }
     }
