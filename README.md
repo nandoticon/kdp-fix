@@ -1,4 +1,4 @@
-# Kindle EPUB Fix (v2.3)
+# Kindle EPUB Fix
 
 A browser-based tool for checking and repairing EPUBs for Amazon Send to Kindle, with optional Vercel-hosted ebook conversion.
 
@@ -31,7 +31,7 @@ Serve the project over HTTP (ES modules and service workers require a server):
 python -m http.server 8000
 ```
 
-Then open <http://localhost:8000>. The local static server supports offline EPUB repair, but not the Vercel-only conversion API. On the first online visit the app loads its browser libraries from public CDNs; after they are cached by the service worker, the app can work offline while the browser retains its cache.
+Then open <http://localhost:8000>. The local static server supports offline EPUB repair, but not the Vercel-only conversion API. Browser libraries and fonts are served locally from `vendor/` and cached by the service worker, so the app can work offline after its first visit.
 
 ## Tests
 
@@ -60,4 +60,4 @@ python -m unittest discover -s backend -p "test_*.py"
 
 ## Privacy
 
-EPUB repair files remain in browser memory and are not sent to a server. If conversion mode is chosen, the selected book is sent to Vercel, processed in a temporary directory, and not persisted. Conversion is limited to 4 MiB input and output. UI libraries load from public CDNs on first use; book files are never included in those requests.
+EPUB repair files remain in browser memory and are not sent to a server. If conversion mode is chosen, the selected book is sent to Vercel, processed in a temporary directory, and not persisted. Conversion is limited to 4 MiB input and output. UI libraries and fonts are served locally from this site; book files are never included in those requests.
