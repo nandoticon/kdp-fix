@@ -4,9 +4,24 @@ import { buildConversionErrorCard, buildConvertedFileCard, buildErrorCard as ren
 import { makePreviewDocument } from './preview.js';
 import { isConverterAvailable, showConverterAvailability } from './converter-availability.js';
 
-let currentLang = ['en', 'pt', 'es'].includes(localStorage.getItem('kdp_lang'))
-  ? localStorage.getItem('kdp_lang')
-  : 'en';
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage may be unavailable in restricted browsing contexts.
+  }
+}
+
+const savedLang = readStorage('kdp_lang');
+let currentLang = ['en', 'pt', 'es'].includes(savedLang) ? savedLang : 'en';
 let epubInstances = [];
 let filenames = [];
 let dlfilenames = [];
@@ -345,9 +360,12 @@ function clearResults() {
 }
 
 async function downloadEpub(idx) {
+  const epub = epubInstances[idx];
+  const filename = dlfilenames[idx];
+  if (!epub || !filename) return;
   try {
-    const blob = await epubInstances[idx].writeEPUB();
-    saveAs(blob, dlfilenames[idx]);
+    const blob = await epub.writeEPUB();
+    saveAs(blob, filename);
   } catch (error) {
     console.error('EPUB download failed:', error);
     setStatus(`${t('err_download')}: ${error.message}`, 'error');
@@ -437,15 +455,19 @@ function closeReaderModal() {
 }
 
 async function handleCoverChange(idx, file) {
-  if (!file) return;
+  const epub = epubInstances[idx];
+  if (!file || !epub) return;
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    await epubInstances[idx].updateCover(bytes, file.type);
+    if (epubInstances[idx] !== epub) return;
+    await epub.updateCover(bytes, file.type);
+    if (epubInstances[idx] !== epub || !resultCards[idx]) return;
     const card = buildOutputHTML(idx);
     resultCards[idx].replaceWith(card);
     resultCards[idx] = card;
     refreshIcons();
   } catch (error) {
+    if (epubInstances[idx] !== epub) return;
     console.error('Cover update failed:', error);
     setStatus(`${t('err_cover')}: ${error.message}`, 'error');
   }
@@ -563,7 +585,7 @@ btnDlAll.addEventListener('click', async () => {
 
 document.getElementById('lang-toggle').addEventListener('click', () => {
   currentLang = currentLang === 'en' ? 'pt' : currentLang === 'pt' ? 'es' : 'en';
-  localStorage.setItem('kdp_lang', currentLang);
+  writeStorage('kdp_lang', currentLang);
   applyI18N();
   updateProcessingMode();
   resultCards.forEach((_, idx) => {
@@ -577,7 +599,7 @@ document.getElementById('lang-toggle').addEventListener('click', () => {
 document.getElementById('theme-toggle').addEventListener('click', () => {
   document.body.classList.toggle('light-mode');
   const isLightMode = document.body.classList.contains('light-mode');
-  localStorage.setItem('kdp_theme', isLightMode ? 'light' : 'dark');
+  writeStorage('kdp_theme', isLightMode ? 'light' : 'dark');
   const icon = document.createElement('i');
   icon.id = 'theme-icon';
   icon.setAttribute('data-lucide', isLightMode ? 'sun' : 'moon');
@@ -595,7 +617,7 @@ document.addEventListener('keydown', event => {
   }
 });
 
-if (localStorage.getItem('kdp_theme') === 'light') {
+if (readStorage('kdp_theme') === 'light') {
   document.body.classList.add('light-mode');
   document.querySelector('#theme-toggle [data-lucide]').setAttribute('data-lucide', 'sun');
 }
