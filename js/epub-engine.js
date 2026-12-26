@@ -334,10 +334,10 @@ export class EPUBBook {
         this.fixEncoding();
         this.fixBodyIdLink();
         this.fixStrayIMG();
+        await this.splitChapters();
         this.generateTOC();
         this.validateLinks();
         this.filterCSS();
-        await this.splitChapters();
         this.optimizePageFlip();
         this.runA11yAssistant();
         await this.compressImages();
@@ -664,8 +664,168 @@ export class EPUBBook {
         else this.addOptimization('opt_css_verified', 'verified');
     }
 
+    splitHtmlDocument(content) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(content, 'text/html');
+        if (!doc || !doc.body) return [content];
+
+        let level = 'h1';
+        let headings = Array.from(doc.body.querySelectorAll('h1'));
+        if (headings.length <= 1) {
+            const h2s = Array.from(doc.body.querySelectorAll('h2'));
+            if (h2s.length > 1) {
+                level = 'h2';
+                headings = h2s;
+            } else {
+                return [content];
+            }
+        }
+        if (headings.length <= 1) return [content];
+
+        const groups = [];
+        let current = null;
+        const prelude = [];
+        for (const node of Array.from(doc.body.childNodes)) {
+            const isHeading = node.nodeType === 1 && String(node.nodeName).toLowerCase() === level;
+            if (isHeading) {
+                if (current) groups.push(current);
+                current = [node];
+            } else if (current) {
+                current.push(node);
+            } else {
+                prelude.push(node);
+            }
+        }
+        if (current) groups.push(current);
+        if (groups.length <= 1) return [content];
+        if (prelude.length) groups[0] = [...prelude, ...groups[0]];
+
+        const hasXmlDecl = content.trim().startsWith('<?xml');
+        const parts = groups.map(groupNodes => {
+            const newDoc = parser.parseFromString('<html><head></head><body></body></html>', 'text/html');
+            if (doc.head) newDoc.head.innerHTML = doc.head.innerHTML;
+            for (const node of groupNodes) newDoc.body.appendChild(node.cloneNode(true));
+            let serialized = new XMLSerializer().serializeToString(newDoc.documentElement);
+            if (hasXmlDecl) serialized = `<?xml version="1.0" encoding="UTF-8"?>\n${serialized}`;
+            return serialized;
+        });
+        return parts;
+    }
+
     async splitChapters() {
-        this.addOptimization('opt_split_skipped', 'skipped');
+        if (!this.opfPath || !(this.opfPath in this.files)) {
+            this.addOptimization('opt_split_warning', 'warning');
+            return;
+        }
+        const parser = new DOMParser();
+        const opf = parser.parseFromString(this.files[this.opfPath], 'text/xml');
+        if (firstByLocalName(opf, 'parsererror')) {
+            this.addOptimization('opt_split_warning', 'warning');
+            return;
+        }
+
+        const manifestEl = ensurePackageChild(opf, 'manifest');
+        const spineEl = firstByLocalName(opf, 'spine');
+        if (!spineEl) {
+            this.addOptimization('opt_split_verified', 'verified');
+            return;
+        }
+
+        const idByPath = new Map();
+        const pathById = new Map();
+        for (const item of elementsByLocalName(opf, 'item')) {
+            const id = item.getAttribute('id');
+            const href = item.getAttribute('href') || '';
+            const path = resolveEpubPath(this.opfPath, href);
+            if (id) { idByPath.set(path, id); pathById.set(id, path); }
+        }
+
+        const spineIdrefs = elementsByLocalName(spineEl, 'itemref').map(ir => ir.getAttribute('idref'));
+
+        let createdFiles = 0;
+        const newSpineEntries = [];
+
+        try {
+            for (const idref of spineIdrefs) {
+                const filePath = pathById.get(idref);
+                if (!filePath || !(filePath in this.files) || !/\.(?:html?|xhtml)$/i.test(filePath)) {
+                    newSpineEntries.push({ split: false, idref });
+                    continue;
+                }
+                const parts = this.splitHtmlDocument(this.files[filePath]);
+                if (parts.length <= 1) {
+                    newSpineEntries.push({ split: false, idref });
+                    continue;
+                }
+                this.files[filePath] = parts[0];
+                const newPaths = [filePath];
+                const dir = filePath.includes('/') ? filePath.slice(0, filePath.lastIndexOf('/') + 1) : '';
+                const base = filePath.includes('/') ? filePath.slice(filePath.lastIndexOf('/') + 1) : filePath;
+                const stem = base.replace(/\.[^.]+$/, '');
+                const ext = base.match(/\.[^.]+$/)?.[0] || '.xhtml';
+                for (let i = 1; i < parts.length; i++) {
+                    let suffix = i + 1;
+                    let candidate = normalizeEpubPath(`${dir}${stem}-${suffix}${ext}`);
+                    while (this.files[candidate] !== undefined || this.binary_files[candidate] !== undefined) {
+                        suffix++;
+                        candidate = normalizeEpubPath(`${dir}${stem}-${suffix}${ext}`);
+                    }
+                    this.files[candidate] = parts[i];
+                    newPaths.push(candidate);
+                    createdFiles++;
+                }
+                newSpineEntries.push({ split: true, originalPath: filePath, originalIdref: idref, newPaths });
+            }
+
+            // Add manifest items for new paths.
+            for (const entry of newSpineEntries) {
+                if (!entry.split) continue;
+                for (const p of entry.newPaths) {
+                    if (p === entry.originalPath) continue;
+                    if (idByPath.has(p)) continue;
+                    const existingIds = new Set(elementsByLocalName(opf, 'item').map(it => it.getAttribute('id')));
+                    let id = `split-${existingIds.size + 1}`;
+                    let suffix = 1;
+                    while (existingIds.has(id)) { id = `split-${existingIds.size + 1}-${suffix++}`; }
+                    const item = opf.createElementNS(manifestEl.namespaceURI, 'item');
+                    item.setAttribute('id', id);
+                    item.setAttribute('href', relativeEpubPath(this.opfPath, p));
+                    item.setAttribute('media-type', 'application/xhtml+xml');
+                    manifestEl.appendChild(item);
+                    idByPath.set(p, id);
+                    pathById.set(id, p);
+                }
+            }
+
+            // Rebuild spine.
+            for (const ir of [...elementsByLocalName(spineEl, 'itemref')]) spineEl.removeChild(ir);
+            for (const entry of newSpineEntries) {
+                if (!entry.split) {
+                    const ir = opf.createElementNS(spineEl.namespaceURI, 'itemref');
+                    ir.setAttribute('idref', entry.idref);
+                    spineEl.appendChild(ir);
+                    continue;
+                }
+                for (const p of entry.newPaths) {
+                    const id = idByPath.get(p);
+                    const ir = opf.createElementNS(spineEl.namespaceURI, 'itemref');
+                    ir.setAttribute('idref', id);
+                    spineEl.appendChild(ir);
+                }
+            }
+
+            this.files[this.opfPath] = new XMLSerializer().serializeToString(opf);
+        } catch (e) {
+            console.error('Chapter splitting failed:', e);
+            this.addOptimization('opt_split_warning', 'warning');
+            return;
+        }
+
+        if (createdFiles > 0) {
+            this.addOptimization('opt_split_applied', 'applied', createdFiles);
+        } else {
+            this.addOptimization('opt_split_verified', 'verified');
+        }
     }
 
     optimizePageFlip() {
