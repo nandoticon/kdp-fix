@@ -829,7 +829,60 @@ export class EPUBBook {
     }
 
     optimizePageFlip() {
-        this.addOptimization('opt_page_flip_skipped', 'skipped');
+        if (!this.opfPath || !(this.opfPath in this.files)) {
+            this.addOptimization('opt_page_flip_warning', 'warning');
+            return;
+        }
+        const parser = new DOMParser();
+        const opf = parser.parseFromString(this.files[this.opfPath], 'text/xml');
+        if (firstByLocalName(opf, 'parsererror')) {
+            this.addOptimization('opt_page_flip_warning', 'warning');
+            return;
+        }
+
+        // Locate a navigation document to reference.
+        let navPath = null;
+        for (const item of elementsByLocalName(opf, 'item')) {
+            const props = (item.getAttribute('properties') || '').split(/\s+/);
+            if (props.includes('nav')) {
+                navPath = resolveEpubPath(this.opfPath, item.getAttribute('href') || '');
+                break;
+            }
+        }
+        if (!navPath) {
+            // Fall back to an NCX toc.
+            for (const item of elementsByLocalName(opf, 'item')) {
+                if (item.getAttribute('media-type') === 'application/x-dtbncx+xml') {
+                    navPath = resolveEpubPath(this.opfPath, item.getAttribute('href') || '');
+                    break;
+                }
+            }
+        }
+
+        const existingGuide = firstByLocalName(opf, 'guide');
+        const existingTocRef = existingGuide
+            ? elementsByLocalName(existingGuide, 'reference').find(ref => ref.getAttribute('type') === 'toc')
+            : null;
+
+        if (existingTocRef) {
+            this.addOptimization('opt_page_flip_verified', 'verified');
+            return;
+        }
+
+        if (!navPath) {
+            this.addOptimization('opt_page_flip_warning', 'warning');
+            return;
+        }
+
+        const guide = existingGuide || opf.createElementNS(opf.documentElement.namespaceURI, 'guide');
+        if (!existingGuide) opf.documentElement.appendChild(guide);
+        const reference = opf.createElementNS(opf.documentElement.namespaceURI, 'reference');
+        reference.setAttribute('type', 'toc');
+        reference.setAttribute('title', 'Table of Contents');
+        reference.setAttribute('href', relativeEpubPath(this.opfPath, navPath));
+        guide.appendChild(reference);
+        this.files[this.opfPath] = new XMLSerializer().serializeToString(opf);
+        this.addOptimization('opt_page_flip_applied', 'applied');
     }
 
     runA11yAssistant() {

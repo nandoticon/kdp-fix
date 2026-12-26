@@ -21,7 +21,7 @@ A browser-based tool for checking and repairing EPUBs for Amazon Send to Kindle,
 - Optional conversion runs Calibre in a Vercel container and supports conversions between EPUB, MOBI, and AZW3. DRM-protected books may not convert.
 - Conversion is opt-in and uploads the selected book to Vercel. Upload and converted output are limited to 4 MiB; files are held in temporary storage and deleted after the request. Conversion uses metered Vercel container compute.
 
-Language detection is intentionally conservative: when the package language is missing or invalid, the tool reports that it could not confidently identify the language rather than guessing and changing the book metadata. Missing image descriptions are reported without adding generic, misleading alt text. Kindle PageFlip metadata is not implemented and is reported as skipped. Chapter splitting is available and splits multi-heading chapters into separate spine items.
+Language detection is intentionally conservative: when the package language is missing or invalid, the tool reports that it could not confidently identify the language rather than guessing and changing the book metadata. Missing image descriptions are reported without adding generic, misleading alt text. Chapter splitting is available and splits multi-heading chapters into separate spine items. Kindle PageFlip navigation references are added to the package guide when a table of contents is available.
 
 ## Run locally
 
