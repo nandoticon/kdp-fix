@@ -639,6 +639,25 @@ btnDlAll.addEventListener('click', async () => {
   }
 });
 
+let deferredInstallPrompt = null;
+const btnInstall = getById('btn-install');
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (btnInstall) btnInstall.style.display = 'inline-flex';
+});
+btnInstall?.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice.catch(() => {});
+  deferredInstallPrompt = null;
+  btnInstall.style.display = 'none';
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  if (btnInstall) btnInstall.style.display = 'none';
+});
+
 getById('lang-toggle').addEventListener('click', () => {
   currentLang = currentLang === 'en' ? 'pt' : currentLang === 'pt' ? 'es' : currentLang === 'es' ? 'fr' : currentLang === 'fr' ? 'de' : 'en';
   writeStorage('kdp_lang', currentLang);

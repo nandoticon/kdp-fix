@@ -18,6 +18,7 @@ export default {
         download_all: 'Baixar tudo como ZIP',
         clear_results: 'Limpar resultados',
         results_cleared: 'Resultados limpos; os dados dos livros foram liberados da memória.',
+        install_app: 'Install app',
         change_language: 'Alterar idioma (EN / PT / ES)',
         toggle_theme: 'Alternar tema claro ou escuro',
         conversion_unavailable: 'A conversão opcional não está disponível agora. O reparo de EPUB continua funcionando offline.',
