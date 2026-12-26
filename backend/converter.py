@@ -57,8 +57,11 @@ def validate_output(data, target):
         except ConversionError as error:
             raise ConversionError("The converter output failed format validation.", 500) from error
         return
-    else:
-        valid = len(data) >= 68 and data[60:68] == b"BOOKMOBI"
+    if target == "kfx":
+        if not data.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")):
+            raise ConversionError("The converter output failed format validation.", 500)
+        return
+    valid = len(data) >= 68 and data[60:68] == b"BOOKMOBI"
     if not valid:
         raise ConversionError("The converter output failed format validation.", 500)
 
