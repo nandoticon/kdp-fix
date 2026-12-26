@@ -9,4 +9,5 @@ __pycache__/
 *.pyc
 npm-cache/
 review-shots/
+.agent/
 GitHub CLI/
