@@ -20,6 +20,7 @@ export default {
         results_cleared: 'Resultats effaces ; les donnees des livres ont ete liberees de la memoire.',
         ios_install_hint: "Sur iPhone : touchez Partager, puis Ajouter a l'ecran d'accueil.",
         install_app: "Installer l'application",
+        skip_to_content: "Skip to content",
         change_language: 'Changer de langue (EN / PT / ES / FR / DE)',
         toggle_theme: 'Basculer clair ou sombre',
         conversion_unavailable: 'La conversion optionnelle est indisponible. La reparation EPUB fonctionne hors ligne.',

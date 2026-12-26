@@ -20,6 +20,7 @@ export default {
         results_cleared: 'Resultados limpos; os dados dos livros foram liberados da memória.',
         ios_install_hint: 'On iPhone: tap Share, then Add to Home Screen.',
         install_app: 'Install app',
+        skip_to_content: "Skip to content",
         change_language: 'Alterar idioma (EN / PT / ES)',
         toggle_theme: 'Alternar tema claro ou escuro',
         conversion_unavailable: 'A conversão opcional não está disponível agora. O reparo de EPUB continua funcionando offline.',

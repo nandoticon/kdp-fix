@@ -20,6 +20,7 @@ export default {
         results_cleared: 'Ergebnisse geloescht; Buchdaten aus dem Speicher freigegeben.',
         ios_install_hint: 'Auf dem iPhone: Teilen, dann Zum Home-Bildschirm.',
         install_app: 'App installieren',
+        skip_to_content: "Skip to content",
         change_language: 'Sprache aendern (EN / PT / ES / FR / DE)',
         toggle_theme: 'Helles oder dunkles Design umschalten',
         conversion_unavailable: 'Optionale Konvertierung ist derzeit nicht verfuegbar. EPUB-Reparatur funktioniert offline.',
