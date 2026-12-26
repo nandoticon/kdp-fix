@@ -89,6 +89,7 @@ export default {
         // Result Cards
         opt_metadata: 'Metadados actualizados',
         opt_lang_verified: 'Idioma ({n})',
+        opt_lang_applied: 'Idioma detectado y establecido ({n})',
         opt_lang_warning: 'No se pudo identificar el idioma con confianza; se conservaron los metadatos originales',
         opt_encoding_applied: 'Codificación UTF-8 corregida en {n} archivos',
         opt_encoding_verified: 'Codificación UTF-8',

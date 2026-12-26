@@ -403,7 +403,46 @@ export class EPUBBook {
             return;
         }
 
+        const detected = this.detectLanguageFromText();
+        if (detected) {
+            this.updateMetadata({ language: detected });
+            this.addOptimization('opt_lang_applied', 'applied', detected);
+            return;
+        }
+
         this.addOptimization('opt_lang_warning', 'warning');
+    }
+
+    detectLanguageFromText() {
+        const stopWords = {
+            en: ['the', 'and', 'of', 'to', 'in', 'a', 'is', 'that', 'it', 'for', 'was', 'on', 'with', 'as', 'by', 'this', 'from', 'or', 'an', 'be'],
+            es: ['el', 'la', 'de', 'que', 'y', 'en', 'un', 'ser', 'se', 'no', 'por', 'con', 'para', 'una', 'su', 'al', 'lo', 'como', 'mas', 'o'],
+            pt: ['o', 'a', 'de', 'que', 'e', 'do', 'da', 'em', 'um', 'para', 'com', 'na', 'os', 'as', 'uma', 'mais', 'ao', 'ele', 'por', 'se'],
+            fr: ['le', 'la', 'de', 'et', 'les', 'des', 'un', 'une', 'du', 'en', 'est', 'que', 'pour', 'pas', 'sur', 'avec', 'ne', 'se', 'au', 'ce'],
+            de: ['der', 'die', 'und', 'in', 'den', 'von', 'zu', 'das', 'mit', 'sich', 'des', 'auf', 'fur', 'ist', 'im', 'dem', 'nicht', 'ein', 'eine', 'als'],
+            it: ['il', 'di', 'che', 'e', 'la', 'il', 'un', 'a', 'per', 'in', 'non', 'una', 'su', 'con', 'del', 'al', 'da', 'si', 'lo', 'le'],
+            nl: ['de', 'het', 'een', 'en', 'van', 'in', 'is', 'dat', 'op', 'te', 'zijn', 'voor', 'met', 'aan', 'er', 'maar', 'om', 'ook', 'niet', 'nog'],
+            ru: ['и', 'в', 'не', 'на', 'я', 'что', 'он', 'с', 'это', 'а', 'как', 'по', 'но', 'из', 'у', 'к', 'за', 'от', 'то', 'же']
+        };
+        const text = Object.keys(this.files)
+            .filter(path => /\.(xhtml|html|htm)$/i.test(path))
+            .map(path => this.files[path])
+            .join(' ')
+            .toLowerCase()
+            .replace(/<[^>]+>/g, ' ');
+        const words = text.split(/[^\p{L}]+/u).filter(Boolean);
+        if (words.length < 20) return null;
+        const scores = {};
+        for (const lang of Object.keys(stopWords)) {
+            const set = new Set(stopWords[lang]);
+            scores[lang] = words.reduce((count, word) => count + (set.has(word) ? 1 : 0), 0);
+        }
+        const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+        const [bestLang, bestScore] = ranked[0];
+        const secondScore = ranked[1][1];
+        if (bestScore < 8) return null;
+        if (secondScore > 0 && bestScore < secondScore * 1.5) return null;
+        return bestLang;
     }
 
     fixEncoding() {
