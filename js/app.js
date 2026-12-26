@@ -615,7 +615,8 @@ btnDlAll.addEventListener('click', async () => {
       }
     }
     await writer.close();
-    saveAs(await blobWriter.getData(), 'fixed-epubs.zip');
+    const zipName = epubInstances.length ? 'fixed-epubs.zip' : 'converted-files.zip';
+    saveAs(await blobWriter.getData(), zipName);
   } catch (error) {
     console.error('Bulk download failed:', error);
     setStatus(`${t('err_download')}: ${error.message}`, 'error');
