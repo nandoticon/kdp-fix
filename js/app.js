@@ -399,13 +399,15 @@ function openEditor(idx) {
     option.textContent = code;
     languageSelect.appendChild(option);
   }
-  if (currentLanguage && !SUPPORTED_LANGUAGES.includes(base)) {
+  if (currentLanguage && !SUPPORTED_LANGUAGES.includes(currentLanguage)) {
     const custom = document.createElement('option');
     custom.value = currentLanguage;
     custom.textContent = currentLanguage;
     languageSelect.appendChild(custom);
   }
-  languageSelect.value = SUPPORTED_LANGUAGES.includes(base) ? base : currentLanguage;
+  languageSelect.value = SUPPORTED_LANGUAGES.includes(currentLanguage)
+    ? currentLanguage
+    : (SUPPORTED_LANGUAGES.includes(base) ? base : currentLanguage);
   getById('edit-description').value = metadata.description || '';
   getById('edit-publisher').value = metadata.publisher || '';
   getById('edit-rights').value = metadata.rights || '';
