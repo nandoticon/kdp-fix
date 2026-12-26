@@ -8,6 +8,7 @@ export default {
         convert_upload: 'Arraste arquivos EPUB, MOBI ou AZW3 aqui',
         upload_hint: 'ou clique para navegar no seu computador',
         bulk: 'Edição de Metadados em Massa',
+        bulk_template_hint: 'Use {n} para o número do livro.',
         apply_bulk: 'Aplicar a todos',
         done: 'Processamento concluído.',
         done_with_errors: '{n} arquivos processados; {errors} falharam. Veja os cartões dos arquivos com erro.',

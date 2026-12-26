@@ -356,8 +356,10 @@ function clearResults() {
   filenames = [];
   dlfilenames = [];
   resultCards = [];
+  getById('bulk-title').value = '';
   getById('bulk-author').value = '';
   getById('bulk-series').value = '';
+  getById('bulk-language').value = '';
   outputDiv.replaceChildren();
   resultsToolbar.style.display = 'none';
   btnDlAll.style.display = 'none';
@@ -503,15 +505,21 @@ async function handleCoverChange(idx, file) {
 }
 
 function applyBulkMetadata() {
+  const title = getById('bulk-title').value.trim();
   const author = getById('bulk-author').value.trim();
   const series = getById('bulk-series').value.trim();
-  if (!author && !series) return;
+  const language = getById('bulk-language').value.trim();
+  if (!title && !author && !series && !language) return;
+
+  const applyTemplate = (value, idx) => value.replace(/\{n\}/g, String(idx + 1));
 
   try {
     epubInstances.forEach((epub, idx) => {
       const updates = {};
-      if (author) updates.author = author;
-      if (series) updates.series = series;
+      if (title) updates.title = applyTemplate(title, idx);
+      if (author) updates.author = applyTemplate(author, idx);
+      if (series) updates.series = applyTemplate(series, idx);
+      if (language) updates.language = language;
       epub.updateMetadata(updates);
       const card = buildOutputHTML(idx);
       resultCards[idx].replaceWith(card);

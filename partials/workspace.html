@@ -56,6 +56,10 @@
                 <h2 data-i18n="bulk">Bulk Metadata Edit</h2>
                 <div class="bulk-edit-grid">
                     <div class="form-group">
+                        <label data-i18n="meta_title">Title</label>
+                        <input id="bulk-title" type="text">
+                    </div>
+                    <div class="form-group">
                         <label data-i18n="meta_author">Author</label>
                         <input id="bulk-author" type="text">
                     </div>
@@ -63,7 +67,12 @@
                         <label data-i18n="meta_series">Series</label>
                         <input id="bulk-series" type="text">
                     </div>
+                    <div class="form-group">
+                        <label data-i18n="meta_language">Language</label>
+                        <input id="bulk-language" type="text">
+                    </div>
                 </div>
+                <p class="bulk-edit-hint" data-i18n="bulk_template_hint">Use {n} for the book number.</p>
                 <button id="apply-bulk-metadata" class="dl-btn btn-secondary bulk-edit-apply"
                     data-i18n="apply_bulk">Apply to All</button>
             </div>

@@ -8,6 +8,7 @@ export default {
         convert_upload: 'Drag & drop EPUB, MOBI, or AZW3 files here',
         upload_hint: 'or click to browse your computer',
         bulk: 'Bulk Metadata Edit',
+        bulk_template_hint: 'Use {n} for the book number.',
         apply_bulk: 'Apply to All',
         done: 'Finished processing all files.',
         done_with_errors: 'Processed {n} files; {errors} failed. See the affected file cards.',
