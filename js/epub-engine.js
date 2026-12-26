@@ -415,14 +415,14 @@ export class EPUBBook {
 
     detectLanguageFromText() {
         const stopWords = {
-            en: ['the', 'and', 'of', 'to', 'in', 'a', 'is', 'that', 'it', 'for', 'was', 'on', 'with', 'as', 'by', 'this', 'from', 'or', 'an', 'be'],
-            es: ['el', 'la', 'de', 'que', 'y', 'en', 'un', 'ser', 'se', 'no', 'por', 'con', 'para', 'una', 'su', 'al', 'lo', 'como', 'mas', 'o'],
-            pt: ['o', 'a', 'de', 'que', 'e', 'do', 'da', 'em', 'um', 'para', 'com', 'na', 'os', 'as', 'uma', 'mais', 'ao', 'ele', 'por', 'se'],
-            fr: ['le', 'la', 'de', 'et', 'les', 'des', 'un', 'une', 'du', 'en', 'est', 'que', 'pour', 'pas', 'sur', 'avec', 'ne', 'se', 'au', 'ce'],
-            de: ['der', 'die', 'und', 'in', 'den', 'von', 'zu', 'das', 'mit', 'sich', 'des', 'auf', 'fur', 'ist', 'im', 'dem', 'nicht', 'ein', 'eine', 'als'],
-            it: ['il', 'di', 'che', 'e', 'la', 'il', 'un', 'a', 'per', 'in', 'non', 'una', 'su', 'con', 'del', 'al', 'da', 'si', 'lo', 'le'],
-            nl: ['de', 'het', 'een', 'en', 'van', 'in', 'is', 'dat', 'op', 'te', 'zijn', 'voor', 'met', 'aan', 'er', 'maar', 'om', 'ook', 'niet', 'nog'],
-            ru: ['и', 'в', 'не', 'на', 'я', 'что', 'он', 'с', 'это', 'а', 'как', 'по', 'но', 'из', 'у', 'к', 'за', 'от', 'то', 'же']
+            en: ['the', 'and', 'of', 'to', 'in', 'a', 'is', 'that', 'it', 'for', 'was', 'on', 'with', 'as', 'by', 'this', 'from', 'or', 'an', 'be', 'have', 'has', 'had', 'not', 'but', 'they', 'he', 'she', 'we', 'you', 'i', 'are', 'were', 'been', 'will', 'would', 'can', 'could', 'if', 'then', 'than', 'so', 'up', 'out', 'about', 'into', 'over', 'after', 'before', 'between', 'under', 'again', 'here', 'there', 'when', 'where', 'why', 'how', 'all', 'any', 'both', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'only', 'own', 'same', 'too', 'very', 'just', 'now', 'also', 'back', 'even', 'still', 'way', 'well', 'get', 'got', 'made', 'make', 'take', 'took', 'come', 'came', 'see', 'saw', 'know', 'knew', 'think', 'thought', 'say', 'said', 'go', 'went', 'do', 'did', 'does', 'done'],
+            es: ['el', 'la', 'de', 'que', 'y', 'en', 'un', 'ser', 'se', 'no', 'por', 'con', 'para', 'una', 'su', 'al', 'lo', 'como', 'mas', 'o', 'pero', 'sus', 'le', 'ya', 'este', 'si', 'me', 'hasta', 'hay', 'donde', 'quien', 'desde', 'todo', 'nos', 'durante', 'todos', 'uno', 'les', 'ni', 'contra', 'otros', 'ese', 'eso', 'ante', 'ellos', 'e', 'esto', 'mi', 'antes', 'algunos', 'unos', 'yo', 'otro', 'otras', 'otra', 'tanto', 'esa', 'estos', 'mucho', 'quienes', 'nada', 'muchos', 'cual', 'poco', 'ella', 'estar', 'estas', 'algunas', 'algo', 'nosotros', 'vosotros', 'ellos', 'ellas', 'usted', 'ustedes', 'mio', 'mia', 'mios', 'mias', 'tuyo', 'tuya', 'tuyos', 'tuyas', 'suyo', 'suya', 'suyos', 'suyas', 'nuestro', 'nuestra', 'nuestros', 'nuestras', 'vuestro', 'vuestra', 'vuestros', 'vuestras'],
+            pt: ['o', 'a', 'de', 'que', 'e', 'do', 'da', 'em', 'um', 'para', 'com', 'na', 'os', 'as', 'uma', 'mais', 'ao', 'ele', 'por', 'se', 'nao', 'isso', 'dos', 'das', 'pelo', 'pela', 'pelos', 'pelas', 'uns', 'umas', 'num', 'numa', 'nuns', 'numas', 'no', 'nos', 'nas', 'dele', 'dela', 'deles', 'delas', 'este', 'esta', 'estes', 'estas', 'esse', 'essa', 'esses', 'essas', 'aquele', 'aquela', 'aqueles', 'aquelas', 'isto', 'aquilo', 'eu', 'tu', 'ela', 'vos', 'eles', 'elas', 'me', 'te', 'lhe', 'lhes', 'meu', 'minha', 'meus', 'minhas', 'teu', 'tua', 'teus', 'tuas', 'seu', 'sua', 'seus', 'suas', 'nosso', 'nossa', 'nossos', 'nossas', 'vosso', 'vossa', 'vossos', 'vossas', 'tambem', 'mas', 'ou', 'se', 'como', 'quando', 'onde', 'porque', 'entao', 'assim', 'ainda', 'ja', 'so', 'muito', 'muita', 'muitos', 'muitas'],
+            fr: ['le', 'la', 'de', 'et', 'les', 'des', 'un', 'une', 'du', 'en', 'est', 'que', 'pour', 'pas', 'sur', 'avec', 'ne', 'se', 'au', 'ce', 'il', 'elle', 'nous', 'vous', 'ils', 'elles', 'je', 'tu', 'on', 'mais', 'ou', 'si', 'car', 'ni', 'or', 'donc', 'qui', 'quoi', 'dont', 'quand', 'comment', 'pourquoi', 'combien', 'cet', 'cette', 'ces', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', 'ses', 'notre', 'nos', 'votre', 'vos', 'leur', 'leurs', 'y', 'me', 'te', 'lui', 'moi', 'toi', 'soi', 'eux', 'aussi', 'bien', 'tout', 'tous', 'toute', 'toutes', 'autre', 'autres', 'meme', 'memes', 'sans', 'sous', 'vers', 'chez', 'entre', 'pendant', 'depuis', 'avant', 'apres', 'lors', 'lorsque'],
+            de: ['der', 'die', 'und', 'in', 'den', 'von', 'zu', 'das', 'mit', 'sich', 'des', 'auf', 'fur', 'ist', 'im', 'dem', 'nicht', 'ein', 'eine', 'als', 'auch', 'es', 'an', 'werden', 'aus', 'er', 'hat', 'dass', 'sie', 'nach', 'wird', 'bei', 'einer', 'um', 'am', 'sind', 'noch', 'wie', 'einem', 'ueber', 'einen', 'so', 'zum', 'war', 'haben', 'nur', 'oder', 'aber', 'vor', 'zur', 'bis', 'mehr', 'durch', 'man', 'sein', 'wurde', 'sei', 'bin', 'bist', 'seid', 'waren', 'gewesen', 'habe', 'hast', 'hatte', 'haetten', 'wuerden', 'kann', 'koennen', 'konnte', 'koennten', 'muss', 'muessen', 'musste', 'mussten', 'soll', 'sollen', 'sollte', 'sollten', 'will', 'wollen', 'wollte', 'wollten', 'darf', 'duerfen', 'durfte', 'duerften', 'ich', 'du', 'wir', 'ihr', 'mich', 'dich', 'uns', 'euch', 'mir', 'dir', 'ihm', 'ihr', 'ihnen'],
+            it: ['il', 'di', 'che', 'e', 'la', 'il', 'un', 'a', 'per', 'in', 'non', 'una', 'su', 'con', 'del', 'al', 'da', 'si', 'lo', 'le', 'i', 'gli', 'l', 'uno', 'alcuni', 'alcune', 'altro', 'altra', 'altri', 'altre', 'questo', 'questa', 'questi', 'queste', 'quello', 'quella', 'quelli', 'quelle', 'io', 'tu', 'lui', 'lei', 'noi', 'voi', 'loro', 'mi', 'ti', 'ci', 'vi', 'li', 'ne', 'gli', 'dei', 'degli', 'delle', 'dello', 'della', 'allo', 'alla', 'ai', 'agli', 'alle', 'dal', 'dallo', 'dalla', 'dai', 'dagli', 'dalle', 'nel', 'nello', 'nella', 'nei', 'negli', 'nelle', 'sul', 'sullo', 'sulla', 'sui', 'sugli', 'sulle', 'col', 'collo', 'colla', 'coi', 'cogli', 'colle', 'anche', 'bene', 'molto', 'molta', 'molti', 'molte', 'tutto', 'tutti', 'tutta', 'tutte', 'stesso', 'stessa', 'stessi', 'stesse'],
+            nl: ['de', 'het', 'een', 'en', 'van', 'in', 'is', 'dat', 'op', 'te', 'zijn', 'voor', 'met', 'aan', 'er', 'maar', 'om', 'ook', 'niet', 'nog', 'was', 'waren', 'wordt', 'worden', 'werd', 'werden', 'geworden', 'heeft', 'hebben', 'had', 'hadden', 'gehad', 'kan', 'kunnen', 'kon', 'konden', 'gekund', 'zal', 'zullen', 'zou', 'zouden', 'moet', 'moeten', 'moest', 'moesten', 'gemoeten', 'mag', 'mogen', 'mocht', 'mochten', 'gemogen', 'wil', 'willen', 'wou', 'wouden', 'gewild', 'ben', 'bent', 'geweest', 'heb', 'hebt', 'doe', 'doet', 'doen', 'deed', 'deden', 'gedaan', 'ik', 'jij', 'hij', 'zij', 'wij', 'jullie', 'zij', 'mij', 'jou', 'hem', 'haar', 'ons', 'jullie', 'hen', 'me', 'je', 'ze', 'ons', 'jullie', 'hun'],
+            ru: ['и', 'в', 'не', 'на', 'я', 'что', 'он', 'с', 'это', 'а', 'как', 'по', 'но', 'из', 'у', 'к', 'за', 'от', 'то', 'же', 'вы', 'мы', 'о', 'со', 'до', 'при', 'без', 'над', 'под', 'про', 'для', 'через', 'между', 'перед', 'после', 'около', 'возле', 'вокруг', 'вдоль', 'сквозь', 'мимо', 'так', 'вот', 'ли', 'бы', 'же', 'ни', 'или', 'да', 'нет', 'уже', 'еще', 'ещё', 'только', 'очень', 'тут', 'там', 'где', 'когда', 'как', 'почему', 'зачем', 'чтобы', 'если', 'потому', 'также', 'тоже', 'всё', 'все', 'этот', 'эта', 'это', 'эти', 'тот', 'та', 'те', 'того', 'той', 'тех', 'тому', 'тому', 'тем', 'том', 'том', 'ты', 'он', 'она', 'оно', 'они', 'меня', 'тебя', 'его', 'её', 'ее', 'нас', 'вас', 'их', 'мне', 'тебе', 'ему', 'ей', 'нам', 'вам', 'им', 'мной', 'тобой', 'им', 'ей', 'нами', 'вами', 'ими']
         };
         const text = Object.keys(this.files)
             .filter(path => /\.(xhtml|html|htm)$/i.test(path))
@@ -431,7 +431,7 @@ export class EPUBBook {
             .toLowerCase()
             .replace(/<[^>]+>/g, ' ');
         const words = text.split(/[^\p{L}]+/u).filter(Boolean);
-        if (words.length < 20) return null;
+        if (words.length < 30) return null;
         const scores = {};
         for (const lang of Object.keys(stopWords)) {
             const set = new Set(stopWords[lang]);
@@ -440,8 +440,10 @@ export class EPUBBook {
         const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
         const [bestLang, bestScore] = ranked[0];
         const secondScore = ranked[1][1];
-        if (bestScore < 8) return null;
-        if (secondScore > 0 && bestScore < secondScore * 1.5) return null;
+        if (bestScore < 12) return null;
+        const margin = secondScore > 0 ? bestScore / secondScore : Infinity;
+        if (margin < 1.6) return null;
+        if (bestScore / words.length < 0.025) return null;
         return bestLang;
     }
 
