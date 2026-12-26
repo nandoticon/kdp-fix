@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
-const CACHE_NAME = 'kdp-fix-v10';
+const CACHE_NAME = 'kdp-fix-v11';
 const APP_BASE = new URL('.', sw.registration.scope);
 const LOCAL_ASSETS = [
     '',
@@ -21,6 +21,8 @@ const LOCAL_ASSETS = [
     'js/i18n/en.js',
     'js/i18n/pt.js',
     'js/i18n/es.js',
+    'js/i18n/fr.js',
+    'js/i18n/de.js',
     'js/utils.js',
     'js/epub-engine.js',
     'partials/header.html',

@@ -22,7 +22,7 @@ function writeStorage(key, value) {
 }
 
 const savedLang = readStorage('kdp_lang');
-let currentLang = ['en', 'pt', 'es'].includes(savedLang) ? savedLang : 'en';
+let currentLang = ['en', 'pt', 'es', 'fr', 'de'].includes(savedLang) ? savedLang : 'en';
 let epubInstances = [];
 let filenames = [];
 let dlfilenames = [];
@@ -632,7 +632,7 @@ btnDlAll.addEventListener('click', async () => {
 });
 
 getById('lang-toggle').addEventListener('click', () => {
-  currentLang = currentLang === 'en' ? 'pt' : currentLang === 'pt' ? 'es' : 'en';
+  currentLang = currentLang === 'en' ? 'pt' : currentLang === 'pt' ? 'es' : currentLang === 'es' ? 'fr' : currentLang === 'fr' ? 'de' : 'en';
   writeStorage('kdp_lang', currentLang);
   applyI18N();
   updateProcessingMode();
