@@ -18,6 +18,7 @@ export default {
         download_all: 'Descargar todo como ZIP',
         clear_results: 'Limpiar resultados',
         results_cleared: 'Resultados limpiados; los datos de los libros se liberaron de la memoria.',
+        ios_install_hint: 'On iPhone: tap Share, then Add to Home Screen.',
         install_app: 'Install app',
         change_language: 'Cambiar idioma (EN / PT / ES)',
         toggle_theme: 'Cambiar tema claro u oscuro',
