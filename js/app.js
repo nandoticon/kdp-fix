@@ -640,6 +640,9 @@ btnDlAll.addEventListener('click', async () => {
 });
 
 let deferredInstallPrompt = null;
+const isIosSafari = /iPad|iPhone|iPod/.test(navigator.userAgent) && !/** @type {any} */ (window).MSStream && !/** @type {any} */ (navigator).standalone;
+const iosHint = getById('ios-install-hint');
+if (isIosSafari && iosHint) iosHint.style.display = 'block';
 const btnInstall = getById('btn-install');
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
