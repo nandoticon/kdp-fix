@@ -14,6 +14,16 @@ const DC_NAMESPACE = 'http://purl.org/dc/elements/1.1/';
 const XMLNS_NAMESPACE = 'http://www.w3.org/2000/xmlns/';
 const MAX_ARCHIVE_ENTRIES = 20000;
 const MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
+const MAX_DEFLATE_RATIO = 1032;
+const ZIP_OUTPUT_COPIES = 3;
+const ZIP_INPUT_COPIES = 2;
+const ZIP_CODEC_CHUNK_SIZE = 4096;
+const DEFAULT_ZIP_CHUNK_SIZE = 524288;
+const ZIP_CODEC_OVERHEAD = 32 * 1024;
+const ZIP_MAX_INPUT_CHUNK = 256 * 1024;
+const BOUNDED_CONTENT_BYTES = MAX_UNCOMPRESSED_BYTES - ZIP_CODEC_OVERHEAD;
+const DEFLATE_RESERVATION_FACTOR = MAX_DEFLATE_RATIO * ZIP_OUTPUT_COPIES + ZIP_INPUT_COPIES;
+const STORED_RESERVATION_FACTOR = ZIP_INPUT_COPIES;
 
 function elementsByLocalName(root, localName) {
     return Array.from(root.getElementsByTagName('*')).filter(element => element.localName === localName);
@@ -37,12 +47,125 @@ function ensurePackageChild(opf, localName) {
     return child;
 }
 
+export class ZipExpansionBudget {
+    constructor(initialStored = 0, limit = BOUNDED_CONTENT_BYTES) {
+        this.stored = initialStored;
+        this.limit = limit;
+        this.reserved = 0;
+        this.reservations = [];
+    }
+
+    reserve(remainingCompressed, reservationFactor) {
+        const available = this.limit - this.stored - this.reserved;
+        let length = Math.floor(available / reservationFactor);
+        if (length < 1) return 0;
+        length = Math.min(length, ZIP_MAX_INPUT_CHUNK, remainingCompressed);
+        const reservation = length * reservationFactor;
+        this.reserved += reservation;
+        this.reservations.push(reservation);
+        return length;
+    }
+
+    releaseReservation() {
+        this.reserved -= this.reservations.shift() || 0;
+    }
+
+    accept(length) {
+        this.stored += length;
+    }
+}
+
+export class BoundedZipBlobReader {
+    constructor(blob) {
+        this.blob = blob;
+        this.size = blob.size;
+        this.initialized = false;
+        this.budget = null;
+        this.reservationFactor = 0;
+    }
+
+    async init() {
+        this.initialized = true;
+    }
+
+    startEntry(budget, compressionMethod) {
+        this.budget = budget;
+        this.reservationFactor = compressionMethod === 0
+            ? STORED_RESERVATION_FACTOR
+            : DEFLATE_RESERVATION_FACTOR;
+    }
+
+    async readUint8Array(offset, length) {
+        const start = offset < 0 ? 0 : offset;
+        const end = Math.min(this.size, start + length);
+        if (end <= start) return new Uint8Array(0);
+        return new Uint8Array(await this.blob.slice(start, end).arrayBuffer());
+    }
+
+    get readable() {
+        const reader = this;
+        let chunkOffset = 0;
+        /** @type {any} */
+        let stream;
+        stream = new ReadableStream({
+            async pull(controller) {
+                const total = Number(stream.size?.());
+                if (!Number.isFinite(total) || total < 0) {
+                    controller.error(new Error('ZIP entry has an invalid compressed size'));
+                    return;
+                }
+                if (!reader.budget || !reader.reservationFactor) {
+                    controller.error(new Error('ZIP entry expansion budget is not initialized'));
+                    return;
+                }
+                const remaining = total - chunkOffset;
+                if (remaining <= 0) {
+                    controller.close();
+                    return;
+                }
+                const length = reader.budget.reserve(remaining, reader.reservationFactor);
+                if (!length) {
+                    controller.error(new Error('EPUB expands beyond the 512 MiB processing limit'));
+                    return;
+                }
+                const bytes = await reader.readUint8Array((stream.offset || 0) + chunkOffset, length);
+                if (bytes.length === 0) {
+                    controller.error(new Error('ZIP entry compressed data is truncated'));
+                    return;
+                }
+                chunkOffset += bytes.length;
+                controller.enqueue(bytes);
+                if (chunkOffset >= total) controller.close();
+            }
+        });
+        stream.offset = 0;
+        stream.size = () => 0;
+        return stream;
+    }
+}
+
+const ZIP_ENTRY_OPTIONS = { useWebWorkers: true, useCompressionStream: false };
+let activeBudgetedZipReads = 0;
+
+function beginBudgetedZipRead() {
+    if (activeBudgetedZipReads++ === 0) {
+        zip.configure({ chunkSize: ZIP_CODEC_CHUNK_SIZE });
+    }
+}
+
+function endBudgetedZipRead() {
+    if (--activeBudgetedZipReads === 0) {
+        zip.configure({ chunkSize: DEFAULT_ZIP_CHUNK_SIZE });
+    }
+}
+
 export class BoundedUint8ArrayWriter extends zip.Writer {
-    constructor(maxBytes) {
+    constructor(maxBytes, onAccepted = null) {
         super();
         this.maxBytes = maxBytes;
         this.byteLength = 0;
         this.chunks = [];
+        this.onAccepted = onAccepted;
     }
 
     writeUint8Array(chunk) {
@@ -50,17 +173,21 @@ export class BoundedUint8ArrayWriter extends zip.Writer {
             throw new Error('EPUB expands beyond the 512 MiB processing limit');
         }
         super.writeUint8Array(chunk);
-        this.chunks.push(chunk.slice());
+        this.chunks.push(chunk);
         this.byteLength += chunk.length;
+        if (this.onAccepted) this.onAccepted(chunk.length);
     }
 
     getData() {
         const result = new Uint8Array(this.byteLength);
         let offset = 0;
-        for (const chunk of this.chunks) {
+        for (let index = 0; index < this.chunks.length; index++) {
+            const chunk = this.chunks[index];
             result.set(chunk, offset);
             offset += chunk.length;
+            this.chunks[index] = null;
         }
+        this.chunks.length = 0;
         return result;
     }
 }
@@ -85,7 +212,9 @@ export class EPUBBook {
     }
 
     async readEPUB(blob) {
-        const reader = new zip.ZipReader(new zip.BlobReader(blob));
+        const sourceReader = new BoundedZipBlobReader(blob);
+        beginBudgetedZipRead();
+        const reader = new zip.ZipReader(sourceReader);
         try {
             const entries = await reader.getEntries();
             if (entries.length > MAX_ARCHIVE_ENTRIES) {
@@ -95,9 +224,14 @@ export class EPUBBook {
             let totalDeclaredBytes = 0;
             let totalActualBytes = 0;
             const readEntry = async entry => {
-                const writer = new BoundedUint8ArrayWriter(MAX_UNCOMPRESSED_BYTES - totalActualBytes);
-                const bytes = await entry.getData(writer);
-                totalActualBytes += bytes.byteLength;
+                const budget = new ZipExpansionBudget(totalActualBytes);
+                sourceReader.startEntry(budget, entry.compressionMethod);
+                const writer = new BoundedUint8ArrayWriter(budget.limit - totalActualBytes, length => {
+                    budget.releaseReservation();
+                    budget.accept(length);
+                });
+                const bytes = await entry.getData(writer, ZIP_ENTRY_OPTIONS);
+                totalActualBytes = budget.stored;
                 if (totalActualBytes > MAX_UNCOMPRESSED_BYTES) {
                     throw new Error('EPUB expands beyond the 512 MiB processing limit');
                 }
@@ -124,7 +258,11 @@ export class EPUBBook {
                 }
             }
         } finally {
-            await reader.close();
+            try {
+                await reader.close();
+            } finally {
+                endBudgetedZipRead();
+            }
         }
     }
 

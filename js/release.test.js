@@ -2,17 +2,32 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const REPO_SCRIPT = path.resolve(import.meta.dirname, '..', 'scripts', 'release.js');
+const createdRoots = [];
+
+function isolatedEnv(dir, extra = {}) {
+  return {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: path.join(path.dirname(dir), 'gitconfig'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_TERMINAL_PROMPT: '0',
+    ...extra,
+  };
+}
 
 function git(cwd, ...args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  return execFileSync('git', args, { cwd, encoding: 'utf8', env: isolatedEnv(cwd) }).trim();
 }
 
 function makeRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kdp-release-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kdp-release-'));
+  createdRoots.push(root);
+  const dir = path.join(root, 'repo');
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(root, 'gitconfig'), '');
   git(dir, 'init', '-b', 'master');
   git(dir, 'config', 'user.email', 'test@example.com');
   git(dir, 'config', 'user.name', 'Test');
@@ -41,12 +56,18 @@ function run(dir, ...args) {
   try {
     const out = execFileSync(process.execPath,
       [path.join(dir, 'scripts', 'release.js'), ...args],
-      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: isolatedEnv(dir) });
     return { code: 0, out };
   } catch (err) {
     return { code: err.status ?? 1, out: (err.stdout || '') + (err.stderr || '') };
   }
 }
+
+after(() => {
+  for (const root of createdRoots) {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('release patch bumps version, stamps changelog, and creates an annotated tag', () => {
   const dir = makeRepo();

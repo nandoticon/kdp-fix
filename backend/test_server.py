@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from unittest.mock import patch
 from zipfile import ZIP_STORED, ZipFile
 
-from server import ConverterHandler, ThreadingHTTPServer
+from server import MAX_ACTIVE_CONVERSIONS, ConverterHandler, ThreadingHTTPServer
 
 
 def make_epub():
@@ -48,6 +48,13 @@ class ConverterServerTests(unittest.TestCase):
         cls.httpd.shutdown()
         cls.httpd.server_close()
         cls.thread.join(timeout=2)
+
+    def setUp(self):
+        # Wait for any handler from the previous test to finish releasing the
+        # shared conversion slot before the next test starts.
+        acquired = MAX_ACTIVE_CONVERSIONS.acquire(timeout=5)
+        self.assertTrue(acquired, "Previous test did not release the conversion slot")
+        MAX_ACTIVE_CONVERSIONS.release()
 
     def request(self, method, path, body=None, headers=None):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)

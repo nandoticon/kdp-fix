@@ -7,6 +7,16 @@ real when it has an annotated git tag (`vX.Y.Z`) and a matching GitHub
 Release. Use `npm run release -- <patch|minor|major>` to cut one; it checks
 this file, runs the tests, bumps `package.json`, and creates the tag.
 
+## v2.4.1 — Unreleased
+
+- Bound EPUB zip extraction with a per-entry expansion budget so a single
+  entry cannot allocate past the 512 MiB limit while streaming.
+- Add `BoundedZipBlobReader` and `ZipExpansionBudget` to pace compressed
+  reads against the uncompressed budget.
+- Restore the default zip chunk size after a bounded read completes.
+- Harden tests: offline service-worker readiness, cover-update race gating,
+  zip-bomb bounds, isolated git config, and converter-slot reset.
+
 ## v2.4.0 — 2026-12-16
 
 - Route the Vercel deployment through the converter container and improve

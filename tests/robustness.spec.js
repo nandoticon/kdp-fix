@@ -53,7 +53,7 @@ test('starts and keeps controls usable when browser storage throws', async ({ pa
     Storage.prototype.setItem = () => { throw new DOMException('blocked', 'SecurityError'); };
   });
   await page.goto('/');
-  await page.waitForFunction(() => window.__kdpReady === true, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__kdpReady === true);
   await page.click('#lang-toggle');
   await page.click('#theme-toggle');
   expect(pageErrors).toEqual([]);
@@ -74,9 +74,14 @@ test('updated cover images render under the page CSP', async ({ page }) => {
 test('a pending cover update cannot mutate a newer upload batch', async ({ page }) => {
   await page.addInitScript(() => {
     const original = File.prototype.arrayBuffer;
+    const gate = { started: false, release: null };
+    /** @type {any} */ (window).__coverGate = gate;
     File.prototype.arrayBuffer = function () {
       if (this.name === 'slow-cover.png') {
-        return new Promise(resolve => setTimeout(async () => resolve(await original.call(this)), 800));
+        gate.started = true;
+        return new Promise(resolve => {
+          gate.release = () => original.call(this).then(resolve);
+        });
       }
       return original.call(this);
     };
@@ -87,12 +92,17 @@ test('a pending cover update cannot mutate a newer upload batch', async ({ page 
   const firstCard = page.locator('.result-card:not(.is-error)').first();
   await expect(firstCard).toBeVisible({ timeout: 30000 });
   await firstCard.locator('input[type=file]').setInputFiles({ name: 'slow-cover.png', mimeType: 'image/png', buffer: coverPng });
+  await page.waitForFunction(() => /** @type {any} */ (window).__coverGate.started === true);
   await page.setInputFiles('#file', { name: 'second.epub', mimeType: 'application/epub+zip', buffer: fs.readFileSync(fixture) });
   const secondCard = page.locator('.result-card:not(.is-error)').first();
   await expect(secondCard.locator('h3')).toHaveText('second.epub', { timeout: 30000 });
   const before = await secondCard.innerText();
-  await page.waitForTimeout(1200);
+  await page.evaluate(async () => {
+    await /** @type {any} */ (window).__coverGate.release();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
   expect(await secondCard.innerText()).toBe(before);
+  await expect(secondCard.locator('.cover-preview img')).toHaveCount(0);
 });
 
 test('malformed uploads show error cards and valid uploads recover', async ({ page }) => {
@@ -101,11 +111,15 @@ test('malformed uploads show error cards and valid uploads recover', async ({ pa
   await page.goto('/');
   await page.waitForFunction(() => window.__kdpReady === true);
   await page.setInputFiles('#file', { name: 'bad.epub', mimeType: 'application/epub+zip', buffer: Buffer.from('not a zip') });
-  await expect(page.locator('.result-card.is-error')).toHaveCount(1, { timeout: 15000 });
+  const errorCards = page.locator('.result-card.is-error');
+  await expect(errorCards).toHaveCount(1, { timeout: 15000 });
+  await expect(errorCards).toContainText('bad.epub');
   await page.setInputFiles('#file', { name: 'empty.epub', mimeType: 'application/epub+zip', buffer: Buffer.alloc(0) });
-  await expect(page.locator('.result-card.is-error')).toHaveCount(1, { timeout: 15000 });
+  await expect(errorCards).toHaveCount(1, { timeout: 15000 });
+  await expect(errorCards).toContainText('empty.epub');
   await page.setInputFiles('#file', fixture);
   await expect(page.locator('.result-card:not(.is-error)')).toHaveCount(1, { timeout: 30000 });
+  await expect(errorCards).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 
@@ -177,7 +191,12 @@ test('ZIP entry expansion is bounded while streaming and cannot allocate past th
   await page.waitForFunction(() => window.__kdpReady === true);
   const result = await page.evaluate(async () => {
     const enginePath = '/js/epub-engine.js';
-    const { BoundedUint8ArrayWriter, EPUBBook } = await import(enginePath);
+    const {
+      BoundedUint8ArrayWriter,
+      BoundedZipBlobReader,
+      EPUBBook,
+      ZipExpansionBudget
+    } = await import(enginePath);
 
     const blobWriter = new zip.BlobWriter('application/zip');
     const zipWriter = new zip.ZipWriter(blobWriter);
@@ -192,6 +211,37 @@ test('ZIP entry expansion is bounded while streaming and cannot allocate past th
       streamError = error.message;
     }
     await reader.close();
+
+    const bombWriter = new zip.BlobWriter('application/zip');
+    const bombZipWriter = new zip.ZipWriter(bombWriter);
+    await bombZipWriter.add('bomb.bin', new zip.Uint8ArrayReader(new Uint8Array(4 * 1024 * 1024)));
+    await bombZipWriter.close();
+    const bombBlob = await bombWriter.getData();
+    const budget = new ZipExpansionBudget(0, 512 * 1024);
+    const budgetReader = new BoundedZipBlobReader(bombBlob);
+    const budgetZipReader = new zip.ZipReader(budgetReader);
+    const bombEntries = await budgetZipReader.getEntries();
+    budgetReader.startEntry(budget, bombEntries[0].compressionMethod);
+    const budgetWriter = new BoundedUint8ArrayWriter(budget.limit - budget.stored, length => {
+      budget.releaseReservation();
+      budget.accept(length);
+    });
+    let maxChunk = 0;
+    const writeChunk = budgetWriter.writeUint8Array.bind(budgetWriter);
+    budgetWriter.writeUint8Array = chunk => {
+      maxChunk = Math.max(maxChunk, chunk.length);
+      return writeChunk(chunk);
+    };
+    let budgetError = '';
+    zip.configure({ chunkSize: 4096 });
+    try {
+      await bombEntries[0].getData(budgetWriter, { useWebWorkers: true, useCompressionStream: false });
+    } catch (error) {
+      budgetError = error.message;
+    } finally {
+      zip.configure({ chunkSize: 524288 });
+      await budgetZipReader.close();
+    }
 
     const originalZipReader = zip.ZipReader;
     zip.ZipReader = class {
@@ -216,9 +266,11 @@ test('ZIP entry expansion is bounded while streaming and cannot allocate past th
     } finally {
       zip.ZipReader = originalZipReader;
     }
-    return { streamError, epubError };
+    return { streamError, budgetError, maxChunk, budgetLimit: budget.limit, epubError };
   });
   expect(result.streamError).toContain('512 MiB');
+  expect(result.budgetError).toContain('512 MiB');
+  expect(result.maxChunk).toBeLessThan(result.budgetLimit);
   expect(result.epubError).toContain('512 MiB');
 });
 
@@ -243,7 +295,12 @@ test('reader preview stays script-disabled without sandbox console warnings', as
   await expect(frame.locator('h1')).toHaveText('Chapter');
   const csp = await frame.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   expect(csp).toContain("script-src 'none'");
-  await page.waitForTimeout(200);
+  expect(await frame.locator('script, [onerror], [onload]').count()).toBe(0);
+  await frame.locator('body').evaluate(() => new Promise(resolve => {
+    const settle = () => requestAnimationFrame(() => requestAnimationFrame(resolve));
+    if (document.readyState === 'complete') settle();
+    else window.addEventListener('load', settle, { once: true });
+  }));
   expect(await page.evaluate(() => document.body.dataset.previewScriptRan)).toBeUndefined();
   expect(consoleMessages.filter(text => /Blocked script execution|Refused to execute|Content Security Policy/i.test(text))).toEqual([]);
 });

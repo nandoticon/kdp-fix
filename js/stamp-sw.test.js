@@ -7,9 +7,11 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const scriptPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'stamp-sw.js');
+const createdDirs = [];
 
 function makeTempSw(content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-sw-'));
+  createdDirs.push(dir);
   const file = path.join(dir, 'sw.js');
   fs.writeFileSync(file, content);
   return { dir, file };
@@ -23,10 +25,8 @@ function stamp(swPath, env = {}) {
 }
 
 after(() => {
-  for (const entry of fs.readdirSync(os.tmpdir())) {
-    if (entry.startsWith('stamp-sw-')) {
-      fs.rmSync(path.join(os.tmpdir(), entry), { recursive: true, force: true });
-    }
+  for (const dir of createdDirs) {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
@@ -42,10 +42,10 @@ test('stamps CACHE_NAME in the given sw.js and keeps the rest intact', () => {
 
 test('is idempotent when the cache name is already stamped', () => {
   const original = "const CACHE_NAME = 'kdp-fix-abc1234';\n";
-  const { file } = makeTempSw(original);
+  const { dir, file } = makeTempSw(original);
   // Pin the version via the CI-SHA fallback so both runs resolve identically.
   const env = {
-    GIT_DIR: path.join(os.tmpdir(), 'stamp-sw-missing-git'),
+    GIT_DIR: path.join(dir, 'missing-git'),
     VERCEL_GIT_COMMIT_SHA: 'abc1234ffffffffffffffffffff',
   };
   stamp(file, env);
@@ -55,13 +55,13 @@ test('is idempotent when the cache name is already stamped', () => {
 });
 
 test('uses VERCEL_GIT_COMMIT_SHA when git is unavailable', () => {
-  const { file } = makeTempSw("const CACHE_NAME = 'kdp-fix-v10';\n");
-  // Point cwd-independent git lookup at a nonexistent repo by running from a temp dir.
+  const { dir, file } = makeTempSw("const CACHE_NAME = 'kdp-fix-v10';\n");
+  // Point git at a missing repository so the CI-SHA fallback is used.
   const output = execFileSync(process.execPath, [scriptPath, file], {
     encoding: 'utf8',
     env: {
       ...process.env,
-      GIT_DIR: path.join(os.tmpdir(), 'stamp-sw-missing-git'),
+      GIT_DIR: path.join(dir, 'missing-git'),
       VERCEL_GIT_COMMIT_SHA: 'deadbeefcafe1234567890',
     },
   });
