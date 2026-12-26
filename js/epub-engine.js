@@ -329,7 +329,7 @@ export class EPUBBook {
         }
     }
 
-    async runAllOptimizations() {
+    async runAllOptimizations(options = {}) {
         this.detectAndFixLanguage();
         this.fixEncoding();
         this.fixBodyIdLink();
@@ -340,7 +340,7 @@ export class EPUBBook {
         this.filterCSS();
         this.optimizePageFlip();
         this.runA11yAssistant();
-        await this.compressImages();
+        await this.compressImages({ recompress: options.recompressImages !== false });
         this.preserveFonts();
     }
 
@@ -898,13 +898,16 @@ export class EPUBBook {
         else this.addOptimization('opt_a11y_verified', 'verified');
     }
 
-    async compressImages() {
+    async compressImages(options = {}) {
+        const recompress = options.recompress !== false;
         let count = 0;
         let failed = 0;
-        for (const f in this.binary_files) {
-            if (f.match(/\.(jpg|jpeg|png)$/i) && this.binary_files[f].length > 1024 * 500) {
+        if (recompress) {
+            for (const f in this.binary_files) {
+                if (!f.match(/\.(jpe?g|png|webp)$/i)) continue;
+                if (this.binary_files[f].length <= 1024 * 500) continue;
                 try {
-                    const type = f.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+                    const type = sniffImageMimeType(this.binary_files[f]) || (f.toLowerCase().endsWith('.png') ? 'image/png' : (f.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg'));
                     const original = this.binary_files[f];
                     const compressed = await performCompression(new Blob([original], { type }));
                     if (compressed.length < original.length) {
@@ -973,10 +976,20 @@ export class EPUBBook {
         return blobWriter.getData();
     }
 
-    async updateCover(uint8, type) {
+    async updateCover(uint8, type, options = {}) {
         const mediaType = sniffImageMimeType(uint8);
-        if (!mediaType) throw new Error('Cover image data must be a valid JPEG or PNG');
+        if (!mediaType) throw new Error('Cover image data must be a valid JPEG, PNG, or WebP');
         if (type && type !== mediaType) throw new Error('Cover image type does not match its file contents');
+
+        let coverBytes = uint8;
+        if (options.recompress) {
+            try {
+                const compressed = await performCompression(new Blob([uint8], { type: mediaType }));
+                if (compressed.length < uint8.length) coverBytes = compressed;
+            } catch (e) {
+                console.error('Cover compression failed:', e);
+            }
+        }
         if (!this.opfPath || !(this.opfPath in this.files)) throw new Error('Cannot update cover: EPUB package document is missing');
 
         const opf = new DOMParser().parseFromString(this.files[this.opfPath], 'text/xml');
@@ -992,7 +1005,7 @@ export class EPUBBook {
             if (coverId) coverItem = elementsByLocalName(opf, 'item').find(item => item.getAttribute('id') === coverId);
         }
 
-        const extension = mediaType === 'image/png' ? '.png' : '.jpg';
+        const extension = mediaType === 'image/png' ? '.png' : (mediaType === 'image/webp' ? '.webp' : '.jpg');
         let itemId;
         let coverFile;
         if (coverItem) {
@@ -1040,7 +1053,7 @@ export class EPUBBook {
             metadata.appendChild(coverMeta);
         }
         if (coverMeta) coverMeta.setAttribute('content', itemId);
-        this.binary_files[coverFile] = uint8;
+        this.binary_files[coverFile] = coverBytes;
         this.files[this.opfPath] = new XMLSerializer().serializeToString(opf);
         this.findCover();
         this.addOptimization('opt_cover_applied', 'applied');

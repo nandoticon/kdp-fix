@@ -102,6 +102,11 @@ export function sniffImageMimeType(bytes) {
         bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) {
         return 'image/png';
     }
+    if (bytes.length >= 12 &&
+        bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+        bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+        return 'image/webp';
+    }
     return '';
 }
 
@@ -140,7 +145,7 @@ export async function performCompression(blob) {
                 reader.onload = () => resolve(new Uint8Array(/** @type {ArrayBuffer} */ (reader.result)));
                 reader.onerror = () => reject(reader.error || new Error('Unable to read compressed image'));
                 reader.readAsArrayBuffer(result);
-            }, blob.type === 'image/png' ? 'image/png' : 'image/jpeg', blob.type === 'image/png' ? undefined : 0.8);
+            }, blob.type === 'image/png' ? 'image/png' : (blob.type === 'image/webp' ? 'image/webp' : 'image/jpeg'), blob.type === 'image/png' ? undefined : 0.8);
         };
         img.onerror = () => {
             URL.revokeObjectURL(objectUrl);

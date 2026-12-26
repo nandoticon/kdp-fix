@@ -88,7 +88,7 @@ export function buildOutputCard({ epub, filename, t, onCoverChange, onEdit, onPr
   const coverInput = document.createElement('input');
   coverInput.type = 'file';
   coverInput.hidden = true;
-  coverInput.accept = 'image/jpeg,image/png';
+  coverInput.accept = 'image/jpeg,image/png,image/webp';
   coverInput.addEventListener('change', () => onCoverChange(coverInput.files[0]));
   card.appendChild(coverInput);
 

@@ -8,7 +8,7 @@ A browser-based tool for checking and repairing EPUBs for Amazon Send to Kindle,
 - UTF-8 normalization for supported EPUB text resources, including UTF-8, UTF-16, and declared legacy encodings on input.
 - EPUB 2/3 package metadata and cover editing, including nested package paths and namespaced XML.
 - EPUB navigation generation in spine reading order and internal-link validation.
-- Large JPEG/PNG compression only when the result is smaller, while preserving the original image format.
+- Large JPEG/PNG/WebP compression only when the result is smaller, while preserving the original image format.
 - ZIP reader limits of 20,000 entries and 512 MiB total uncompressed content per EPUB.
 - Embedded fonts and original CSS are preserved to avoid unexpectedly changing a book's appearance.
 - A sandboxed, script-disabled chapter preview with packaged resources embedded locally.
