@@ -329,6 +329,7 @@ async function handleConversionFiles(files) {
     requestPersistentStorage();
     resultsToolbar.style.display = 'flex';
     btnClearResults.style.display = 'inline-flex';
+    if (convertedFiles.length > 1) btnDlAll.style.display = 'flex';
   } catch (error) {
     console.error('Conversion batch failed:', error);
     setStatus(`${t('conversion_failed')}: ${error.message}`, 'error');
@@ -561,16 +562,34 @@ btnDlAll.addEventListener('click', async () => {
     const blobWriter = new zip.BlobWriter('application/zip');
     const writer = new zip.ZipWriter(blobWriter, { extendedTimestamp: false });
     const names = new Set();
-    for (let i = 0; i < epubInstances.length; i++) {
-      const blob = await epubInstances[i].writeEPUB();
-      let name = dlfilenames[i];
-      let suffix = 1;
-      while (names.has(name.toLowerCase())) {
-        const dot = dlfilenames[i].lastIndexOf('.');
-        name = dot > 0 ? `${dlfilenames[i].slice(0, dot)}-${suffix++}${dlfilenames[i].slice(dot)}` : `${dlfilenames[i]}-${suffix++}`;
+    if (epubInstances.length) {
+      for (let i = 0; i < epubInstances.length; i++) {
+        const blob = await epubInstances[i].writeEPUB();
+        let name = dlfilenames[i];
+        let suffix = 1;
+        while (names.has(name.toLowerCase())) {
+          const dot = dlfilenames[i].lastIndexOf('.');
+          name = dot > 0 ? `${dlfilenames[i].slice(0, dot)}-${suffix++}${dlfilenames[i].slice(dot)}` : `${dlfilenames[i]}-${suffix++}`;
+        }
+        names.add(name.toLowerCase());
+        await writer.add(name, new zip.BlobReader(blob));
       }
-      names.add(name.toLowerCase());
-      await writer.add(name, new zip.BlobReader(blob));
+    } else {
+      for (let i = 0; i < convertedFiles.length; i++) {
+        const response = await fetch(convertedFiles[i]);
+        const blob = await response.blob();
+        let name = `converted-${i + 1}`;
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename="?([^";]+)"?/i);
+        if (match) name = match[1];
+        let suffix = 1;
+        while (names.has(name.toLowerCase())) {
+          const dot = name.lastIndexOf('.');
+          name = dot > 0 ? `${name.slice(0, dot)}-${suffix++}${name.slice(dot)}` : `${name}-${suffix++}`;
+        }
+        names.add(name.toLowerCase());
+        await writer.add(name, new zip.BlobReader(blob));
+      }
     }
     await writer.close();
     saveAs(await blobWriter.getData(), 'fixed-epubs.zip');
