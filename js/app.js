@@ -1,7 +1,8 @@
-import { EPUBBook } from './epub-engine.js';
+import { EPUBBook, SUPPORTED_LANGUAGES } from './epub-engine.js';
 import { I18N } from './constants.js';
 import { buildConversionErrorCard, buildConvertedFileCard, buildErrorCard as renderErrorCard, buildOutputCard, refreshIcons, setModalState, setStatus as updateStatus, trapModalTab } from './ui.js';
 import { makePreviewDocument } from './preview.js';
+import { simplifyLanguage } from './utils.js';
 import { isConverterAvailable, showConverterAvailability } from './converter-availability.js';
 
 function readStorage(key) {
@@ -384,7 +385,27 @@ function openEditor(idx) {
   getById('edit-title').value = metadata.title || '';
   getById('edit-author').value = metadata.author || '';
   getById('edit-series').value = metadata.series || '';
-  getById('edit-language').value = metadata.language || '';
+  const languageSelect = getById('edit-language');
+  const currentLanguage = (metadata.language || '').trim();
+  const base = simplifyLanguage(currentLanguage);
+  languageSelect.replaceChildren();
+  const noneOption = document.createElement('option');
+  noneOption.value = '';
+  noneOption.textContent = t('lang_none') || '—';
+  languageSelect.appendChild(noneOption);
+  for (const code of SUPPORTED_LANGUAGES) {
+    const option = document.createElement('option');
+    option.value = code;
+    option.textContent = code;
+    languageSelect.appendChild(option);
+  }
+  if (currentLanguage && !SUPPORTED_LANGUAGES.includes(base)) {
+    const custom = document.createElement('option');
+    custom.value = currentLanguage;
+    custom.textContent = currentLanguage;
+    languageSelect.appendChild(custom);
+  }
+  languageSelect.value = SUPPORTED_LANGUAGES.includes(base) ? base : currentLanguage;
   getById('edit-description').value = metadata.description || '';
   getById('edit-publisher').value = metadata.publisher || '';
   getById('edit-rights').value = metadata.rights || '';

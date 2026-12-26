@@ -55,6 +55,7 @@ export default {
         meta_author: 'Author',
         meta_series: 'Series',
         meta_language: 'Language',
+        lang_none: 'None',
         meta_description: 'Description',
         meta_publisher: 'Publisher',
         meta_rights: 'Rights',
