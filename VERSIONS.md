@@ -7,7 +7,7 @@ real when it has an annotated git tag (`vX.Y.Z`) and a matching GitHub
 Release. Use `npm run release -- <patch|minor|major>` to cut one; it checks
 this file, runs the tests, bumps `package.json`, and creates the tag.
 
-## v2.4.1 — Unreleased
+## v2.4.1 — 2026-12-26
 
 - Bound EPUB zip extraction with a per-entry expansion budget so a single
   entry cannot allocate past the 512 MiB limit while streaming.
